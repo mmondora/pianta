@@ -57,6 +57,7 @@ Dalla più vecchia. L'ultima colonna dice dove sono finite: le sigle sono in SEM
 | 2026-12-28 | Misura Sbagliata (risposta a una domanda su un muro che supera il tetto) | R48 |
 | 2026-12-28 | Voglio aggiungere fra i tester anche [una persona]. Come procedo ? | R50 |
 | 2026-12-28 | Lui non deve vedere i miei dati. E io non devo vedere i suoi. | R50 |
+| 2026-12-28 | Fai un backup e tieni da parte i miei dati se dovessi installare la app da' TestFlight non voglio perdere nulla ma importare | R52 |
 
 ## Prompt iniziale, 24 dicembre 2026
 Superato in un punto: il prototipo 0.5 è stato abbandonato e l'app è ripartita da zero ("Lascia perdere il prototipo, inizia.").

@@ -781,6 +781,29 @@ final class RiaperturaTest: XCTestCase {
         scena.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.45)).press(forDuration: 0.05, thenDragTo: scena.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.2))); sleep(1); foto("vista-girata")
     }
 
+    /// R52: copia completa salvata in File, app vuota, e ritorno.
+    @MainActor func testCopiaDeiDati() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication(); avviaPulita(app)
+        func copie() { app.buttons["Impostazioni"].firstMatch.tap(); let c = app.buttons["Copia dei dati"].firstMatch; XCTAssertTrue(app.switches["Mappe di Apple"].waitForExistence(timeout: 5)); for _ in 0..<4 where !(c.exists && c.isHittable) { app.swipeUp() }; c.tap() }
+        copie(); let salva = app.buttons["Salva una copia di Casa dimostrativa"]; XCTAssertTrue(salva.waitForExistence(timeout: 5)); foto("copia-dati"); salva.tap()
+        sleep(4); foto("copia-dove")
+        let ok = app.buttons.matching(NSPredicate(format: "label IN {'Save', 'Salva', 'Move', 'Sposta'}")).firstMatch
+        XCTAssertTrue(ok.waitForExistence(timeout: 15)); ok.tap()
+        let cambia = app.buttons.matching(NSPredicate(format: "label IN {'Replace', 'Sostituisci'}")).firstMatch; if cambia.waitForExistence(timeout: 3) { cambia.tap() }
+        XCTAssertTrue(app.staticTexts["Copia salvata."].waitForExistence(timeout: 15)); app.buttons["OK"].tap()
+        app.terminate(); app.launchArguments = ["-prova-vuota"]; app.launch()
+        XCTAssertFalse(app.staticTexts["Casa dimostrativa"].waitForExistence(timeout: 2))
+        for atteso in ["importata", "è già in questa app"] {
+            if atteso == "importata" { copie() }
+            app.buttons["Importa una copia"].tap(); sleep(4); foto("copia-scegli")
+            let c = app.cells.matching(NSPredicate(format: "label CONTAINS 'Pianta Casa dimostrativa'")).firstMatch
+            if c.waitForExistence(timeout: 10) { c.tap(); sleep(2) }
+            let apri = app.buttons.matching(NSPredicate(format: "label IN {'Open', 'Apri'}")).firstMatch; XCTAssertTrue(apri.waitForExistence(timeout: 10)); apri.tap()
+            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", atteso)).firstMatch.waitForExistence(timeout: 20)); foto("copia-esito"); app.buttons["OK"].tap()
+        }
+    }
+
     /// Il tetto è un piano: si sceglie, si guarda, si toglie, e ci si può mettere un oggetto.
     @MainActor func testTettoComePiano() throws {
         continueAfterFailure = false

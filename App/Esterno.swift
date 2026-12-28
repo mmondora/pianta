@@ -357,6 +357,7 @@ final class RipresaEsterna {
     /// Gli angoli di un'area non ancora salvata, su disco: sopravvivono a uscita, chiusura dell'app e batteria scarica.
     private struct Bozza: Codable { var angoli: [Punto]; var stanzaID: UUID; var collocazione: Trasformata? }
     private static func chiave(_ piano: UUID) -> String { "bozza-area-\(piano)" }
+    static func haBozza(_ piano: UUID) -> Bool { UserDefaults.standard.data(forKey: chiave(piano)) != nil }
     static func togliBozza(_ piano: UUID) { UserDefaults.standard.removeObject(forKey: chiave(piano)) }
     private func salvaBozza() {
         guard scopo == .esterno else { return }

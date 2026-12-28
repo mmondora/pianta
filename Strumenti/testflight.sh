@@ -6,11 +6,19 @@ set -u
 radice=${0:A:h:h}; cd $radice || exit 1
 id=com.example.pianta dove=$radice/build-testflight nome=local.pianta.testflight
 esito=$dove/esito.log
+# Accesso ad App Store Connect: la chiave indicata in Locale.env (CHIAVE_APPSTORE=<file con ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH>), altrimenti l'account di Xcode.
+# La chiave resta dov'è: qui non si copia e non si scrive nei registri.
+accesso=()
+[[ -r Locale.env ]] && source ./Locale.env
+if [[ -n ${CHIAVE_APPSTORE:-} ]]; then
+  source $CHIAVE_APPSTORE || exit 1
+  accesso=(-authenticationKeyPath ${ASC_KEY_PATH/#\~/$HOME} -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID)
+fi
 
 lavoro() {
   rm -rf $dove/Pianta.xcarchive $dove/esce
   xcodebuild archive -project Pianta.xcodeproj -scheme Pianta -configuration Release -destination 'generic/platform=iOS' -derivedDataPath $dove/dd \
-    -archivePath $dove/Pianta.xcarchive PIANTA_ID=$id -allowProvisioningUpdates > $dove/archivia.log 2>&1 || { grep -E 'error|errSec' $dove/archivia.log | sort -u | head -5; echo "ESITO: archivio o firma non riusciti, niente caricato"; return; }
+    -archivePath $dove/Pianta.xcarchive PIANTA_ID=$id -allowProvisioningUpdates $accesso > $dove/archivia.log 2>&1 || { grep -E 'error|errSec' $dove/archivia.log | sort -u | head -5; echo "ESITO: archivio o firma non riusciti, niente caricato"; return; }
   app=$dove/Pianta.xcarchive/Products/Applications/Pianta.app
   # R50: né un altro identificativo né percorsi di questo Mac.
   [[ $(plutil -extract CFBundleIdentifier raw $app/Info.plist) == $id ]] || { echo "ESITO: identificativo sbagliato, niente caricato"; return; }
@@ -22,7 +30,7 @@ lavoro() {
 <plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string>
 <key>signingStyle</key><string>automatic</string><key>teamID</key><string>$squadra</string><key>manageAppVersionAndBuildNumber</key><false/></dict></plist>
 P
-  xcodebuild -exportArchive -archivePath $dove/Pianta.xcarchive -exportPath $dove/esce -exportOptionsPlist $dove/opzioni.plist -allowProvisioningUpdates > $dove/carica.log 2>&1 \
+  xcodebuild -exportArchive -archivePath $dove/Pianta.xcarchive -exportPath $dove/esce -exportOptionsPlist $dove/opzioni.plist -allowProvisioningUpdates $accesso > $dove/carica.log 2>&1 \
     || { grep -E 'error' $dove/carica.log | sort -u | head -5; echo "ESITO: caricamento non riuscito"; return; }
   echo "ESITO: caricata la $(plutil -extract CFBundleShortVersionString raw $app/Info.plist) ($(plutil -extract CFBundleVersion raw $app/Info.plist)), ora Apple la elabora"
 }

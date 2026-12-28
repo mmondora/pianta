@@ -21,11 +21,16 @@ final class ModelloApp {
         return "Versione \(i?["CFBundleShortVersionString"] as? String ?? "?") (\(i?["CFBundleVersion"] as? String ?? "?"))"
     }()
 
+    nonisolated static var copiaInUscita: URL { .temporaryDirectory.appending(path: "copia-completa") }
+
     init() {
+        // Resti di una copia o di un'importazione interrotte dalla chiusura dell'app.
+        try? FileManager.default.removeItem(at: Self.copiaInUscita); archivio.togliImportazioniInterrotte()
         ricarica(); Self.togliFileMappa()
         #if DEBUG && targetEnvironment(simulator)
         // Prove automatiche, solo nel simulatore: ogni prova riparte da dati dimostrativi nuovi.
         let prova = ProcessInfo.processInfo.arguments
+        if prova.contains("-prova-vuota") { for v in proprieta where v.dimostrativa { try? FileManager.default.removeItem(at: archivio.cartella(v.id)) }; ricarica() }
         if let p = prova.contains("-prova-alto") ? Dimostrativa.muroAlto() : prova.contains("-prova-tetto") ? Dimostrativa.conTetto() : prova.contains("-prova-manca") ? Dimostrativa.incompleta() : prova.contains("-prova-muro") ? Dimostrativa.muroCentrale() : prova.contains("-prova-divisa") ? Dimostrativa.daDividere() : prova.contains("-prova-mappa") ? Dimostrativa.sullaMappa() : prova.contains("-prova-grande") ? Dimostrativa.casaGrande() : prova.contains("-prova-due-piani") ? Dimostrativa.duePiani() : prova.contains("-prova-pulita") ? Dimostrativa.dueStanze() : nil {
             for v in proprieta where v.dimostrativa { try? FileManager.default.removeItem(at: archivio.cartella(v.id)) }
             ricarica(); salva(p)

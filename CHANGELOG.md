@@ -1,4 +1,7 @@
 # Modifiche
+## 0.39
+- Copia dei dati, in Impostazioni: salva una copia completa di una proprietà in una cartella e la riporta in un'altra installazione di Pianta (R52). Non sostituisce una proprietà già presente e rifiuta una copia incompleta. Formato dati invariato (22); la copia ha un indice suo, `copia.json` versione 1.
+
 ## 0.38
 - Preparata per TestFlight: manifesto della privacy (nessun dato raccolto, nessun tracciamento) e dichiarazione sulla crittografia. Il pacchetto archiviato non contiene percorsi del Mac (R50). Il nome d'esempio di una proprietà è inventato. Nessuna funzione nuova, formato dati invariato (22).
 

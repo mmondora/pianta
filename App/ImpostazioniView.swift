@@ -19,6 +19,9 @@ struct ImpostazioniView: View {
                     Text("Accese: per disegnare la mappa il telefono chiede ad Apple la zona intorno alla casa, quindi Apple sa quale zona stai guardando. Servono per collocare la casa e per vederla in 3D sul terreno. Pianta non invia ad Apple la pianta, i confini o le note.\n\nSpente: Pianta non apre mappe di Apple. Vedi comunque casa e bandierine su uno schema orientato a nord.\n\nIn entrambi i casi le coordinate non entrano nelle copie condivise.")
                 }
                 Section { Toggle("Paesaggio nella vista 3D", isOn: $paesaggio) } footer: { Text(Impostazioni.spiegaPaesaggio) }
+                Section { NavigationLink { CopiaView() } label: { Label("Copia dei dati", systemImage: "externaldrive") } } footer: {
+                    Text("Salva tutto fuori dall'app, o riporta qui una copia. Eliminando l'app si eliminano anche i rilievi.")
+                }
             }
             .navigationTitle("Impostazioni").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fine") { chiudi() } } }
