@@ -1,0 +1,261 @@
+import Foundation
+import Observation
+import PiantaCore
+
+@MainActor @Observable
+final class ModelloApp {
+    private(set) var proprieta: [Proprieta] = []
+    private(set) var illeggibili: [String] = []
+    /// Elementi eliminati e recuperabili, per proprietà.
+    private(set) var eliminati: [UUID: [Eliminato]] = [:]
+    /// Proprietà con un elenco di eliminati che non si riesce a leggere.
+    private(set) var eliminatiIlleggibili: Set<UUID> = []
+    var errore: String?
+    /// Testi in corso di modifica, non ancora salvati.
+    var bozze: [UUID: String] = [:]
+    let archivio = Archivio(radice: .documentsDirectory.appending(path: "Rilievi"))
+
+    /// Letta dal pacchetto installato: è quella vera, non una costante da aggiornare.
+    static let versione: String = {
+        let i = Bundle.main.infoDictionary
+        return "Versione \(i?["CFBundleShortVersionString"] as? String ?? "?") (\(i?["CFBundleVersion"] as? String ?? "?"))"
+    }()
+
+    init() {
+        ricarica(); Self.togliFileMappa()
+        #if DEBUG && targetEnvironment(simulator)
+        // Prove automatiche, solo nel simulatore: ogni prova riparte da dati dimostrativi nuovi.
+        let prova = ProcessInfo.processInfo.arguments
+        if let p = prova.contains("-prova-alto") ? Dimostrativa.muroAlto() : prova.contains("-prova-tetto") ? Dimostrativa.conTetto() : prova.contains("-prova-manca") ? Dimostrativa.incompleta() : prova.contains("-prova-muro") ? Dimostrativa.muroCentrale() : prova.contains("-prova-divisa") ? Dimostrativa.daDividere() : prova.contains("-prova-mappa") ? Dimostrativa.sullaMappa() : prova.contains("-prova-grande") ? Dimostrativa.casaGrande() : prova.contains("-prova-due-piani") ? Dimostrativa.duePiani() : prova.contains("-prova-pulita") ? Dimostrativa.dueStanze() : nil {
+            for v in proprieta where v.dimostrativa { try? FileManager.default.removeItem(at: archivio.cartella(v.id)) }
+            ricarica(); salva(p)
+            for k in [Impostazioni.mappeApple, Impostazioni.paesaggio, Impostazioni.mobili, Impostazioni.strumenti, GuidaEsterno.vista(true), GuidaEsterno.vista(false)] { UserDefaults.standard.removeObject(forKey: k) }
+        }
+        #endif
+    }
+
+    func ricarica() {
+        do { (proprieta, illeggibili) = try archivio.elenco() } catch { errore = error.localizedDescription }
+        for p in proprieta { let c = archivio.cestinoOSgombra(p.id); eliminati[p.id] = c.eliminati; if c.illeggibile { eliminatiIlleggibili.insert(p.id) } }
+    }
+
+    func trova(_ id: UUID) -> Proprieta? { proprieta.first { $0.id == id } }
+
+    @discardableResult
+    func salva(_ p: Proprieta) -> Bool {
+        do {
+            let nuova = try archivio.salva(p)
+            if let i = proprieta.firstIndex(where: { $0.id == p.id }) { proprieta[i] = nuova } else { proprieta.insert(nuova, at: 0) }
+            return true
+        } catch { errore = "Salvataggio non riuscito: \(error.localizedDescription)"; return false }
+    }
+
+    /// Modifica sempre l'ultima versione salvata.
+    @discardableResult
+    func modifica(_ id: UUID, _ f: (inout Proprieta) -> Void) -> Bool {
+        guard var p = trova(id) else { return false }
+        f(&p)
+        return salva(p)
+    }
+
+    static let avvisoElimina = "Spariscono pareti, porte e mobili di questa stanza. Note, misure Wi-Fi e impianti restano; scale, nord e posizione in pianta delle bandierine segnati da qui si perdono, se un'altra stanza non sta nello stesso posto. Per tornare indietro apri Note, impianti e versioni."
+    func elimina(_ stanza: UUID, di id: UUID) -> Bool {
+        var fatto = false
+        return modifica(id) { fatto = $0.elimina(stanza) } && fatto
+    }
+
+    /// Restituisce il messaggio d'errore, o nil se riuscita.
+    func modificaWifi(_ id: UUID, _ f: (inout [MisuraWifi]) -> Void) -> String? {
+        modificaRete(id) { p in var w = p.wifi ?? []; f(&w); p.wifi = w.isEmpty ? nil : w }
+    }
+    func modificaAccessPoint(_ id: UUID, conserva: Bool = true, _ f: (inout [AccessPoint]) -> Void) -> String? {
+        modificaRete(id, conserva) { p in var a = p.accessPoint ?? []; f(&a); p.accessPoint = a.isEmpty ? nil : a }
+    }
+    func modificaBandierine(_ id: UUID, conserva: Bool = true, _ f: (inout [Bandierina]) -> Void) -> String? {
+        modificaRete(id, conserva) { p in var b = p.bandierine ?? []; f(&b); p.bandierine = b.isEmpty ? nil : b }
+    }
+    func modificaImpianti(_ id: UUID, conserva: Bool = true, _ f: (inout [Impianto]) -> Void) -> String? {
+        modificaRete(id, conserva) { p in var i = p.impianti ?? []; f(&i); p.impianti = i.isEmpty ? nil : i }
+    }
+    /// Dispositivi di Home Assistant di questa casa, se il Mac ne ha portato l'elenco.
+    func casaConnessa(_ id: UUID) -> CasaConnessa? {
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-prova-connessa") { return Self.connessaFinta(trova(id)?.edificioPrincipale?.piani.max { $0.quota < $1.quota }?.stanze.first?.id) }
+        #endif
+        return (try? Data(contentsOf: archivio.casaConnessa(id))).flatMap(CasaConnessa.leggi)
+    }
+    /// Ciò che serve per scegliere un dispositivo mentre si segna in una stanza.
+    func connessi(_ id: UUID, stanza: UUID? = nil, tranne: UUID? = nil) -> Connessi {
+        var nomi: [UUID: String] = [:]
+        for f in trova(id)?.edifici.flatMap(\.piani) ?? [] { for s in f.stanze { nomi[s.id] = "\(s.nome), \(f.nome)" } }
+        return Connessi(elenco: casaConnessa(id), stanzaID: stanza, stanza: trova(id)?.stanze.first { $0.id == stanza }?.nome, nomi: nomi, messi: messi(id, tranne: tranne))
+    }
+    #if DEBUG && targetEnvironment(simulator)
+    /// Dispositivi INVENTATI per le prove.
+    private static func connessaFinta(_ inAlto: UUID?) -> CasaConnessa {
+        var a = CasaConnessa.Dispositivo(id: "a", nome: "Sonda finta", area: "Zona di prova", modello: "Prova", classi: ["temperature", "humidity", "carbon_dioxide"]), b = CasaConnessa.Dispositivo(id: "b", nome: "Luce finta", area: "Cucina", classi: ["switch", "power"]), c = CasaConnessa.Dispositivo(id: "c", nome: "Netatmo finto", classi: ["rete"])
+        a.cosa = "Stazione meteo, unità interna"; a.marca = "Prova"; a.piano = "Piano terra"; a.gruppo = "Sonde e meteo"; a.fa = "Misura temperatura, umidità, CO₂"; a.adesso = "20,0° · 50% · 800 ppm"
+        b.alias = "Luce di prova"; b.cosa = "Interruttore della luce"; b.gruppo = "Luci e interruttori"; b.fa = "Accende e spegne; misura potenza"; b.adesso = "spento · 0 W"
+        var t = CasaConnessa.Dispositivo(id: "t", nome: "Termostato finto", classi: ["climate"]); t.cosa = "Termostato"; t.gruppo = "Clima"; t.fa = "Regola la temperatura"; t.stanze = inAlto.map { [$0] }
+        c.cosa = "Computer o apparecchio in rete"; c.gruppo = "Computer e apparecchi in rete"; c.fa = "Dice solo se è collegato alla rete. Le misure sono in: Sonda finta"; c.adesso = "in rete"
+        return CasaConnessa(creato: Date(timeIntervalSince1970: 1_700_000_000), dispositivi: [b, c, a, t])
+    }
+    #endif
+    func modificaNord(_ id: UUID, _ f: (inout [LetturaNord]) -> Void) -> String? {
+        modificaRete(id) { p in var n = p.nord ?? []; f(&n); p.nord = n.isEmpty ? nil : n }
+    }
+    func modificaConfini(_ id: UUID, _ f: (inout [Confine]) -> Void) -> String? {
+        modificaRete(id) { p in var c = p.confini ?? []; f(&c); p.confini = c.isEmpty ? nil : c }
+    }
+    func colloca(_ id: UUID, latitudine: Double, longitudine: Double, gradi: Double, scala: Double = 1) -> String? {
+        var fatto = false
+        return modificaRete(id) { fatto = $0.colloca(latitudine: latitudine, longitudine: longitudine, gradi: gradi, scala: scala, adesso: Date()) } ?? (fatto ? nil : "Per collocare la casa serve almeno una stanza con il pavimento.")
+    }
+    /// Ciò che sparisce resta fra gli eliminati, da qualunque schermata si parta. `conserva` è falso solo per ciò che è stato segnato nel posto sbagliato.
+    private func modificaRete(_ id: UUID, _ conserva: Bool = true, _ f: (inout Proprieta) -> Void) -> String? {
+        guard let i = proprieta.firstIndex(where: { $0.id == id }) else { return "Proprietà non trovata" }
+        var p = proprieta[i]
+        f(&p)
+        do {
+            try conservando(conserva ? Eliminato(da: proprieta[i], a: p, quando: Date()) : nil, di: id) { try archivio.salvaWifi(p) }
+            proprieta[i] = p; return nil
+        } catch { return "Non salvato: \(error.localizedDescription)" }
+    }
+
+    /// Prima si scrive ciò che si sta per perdere, poi il rilievo. Se il rilievo non si salva, l'elenco torna com'era.
+    private func conservando(_ e: Eliminato?, di id: UUID, _ salva: () throws -> Void) throws {
+        guard let e else { try salva(); return }
+        let prima = try archivio.cestino(id), dopo = [e] + prima
+        try archivio.salvaCestino(dopo, di: id)
+        do { try salva() } catch { try? archivio.salvaCestino(prima, di: id); throw error }
+        eliminati[id] = dopo
+    }
+
+    /// Modifica con una nuova versione, conservando scale e altri elementi che spariscono. Restituisce il messaggio d'errore, o nil se riuscita.
+    private func sostituisci(_ nuova: Proprieta, conservando vecchia: Proprieta) -> String? {
+        do {
+            try conservando(Eliminato(da: vecchia, a: nuova, quando: Date()), di: nuova.id) { if !salva(nuova) { throw ErrorePianta.nonValido("salvataggio non riuscito") } }
+            return nil
+        } catch { return "Non salvato: \(error.localizedDescription)" }
+    }
+    func eliminaScala(_ scala: UUID, di id: UUID) -> String? {
+        guard let p = trova(id) else { return "Proprietà non trovata" }
+        var n = p; n.scale?.removeAll { $0.id == scala }; if n.scale?.isEmpty == true { n.scale = nil }
+        return sostituisci(n, conservando: p)
+    }
+    /// Il piano torna dalle versioni precedenti; ciò che vi era segnato resta anche fra gli eliminati.
+    func eliminaPiano(_ piano: UUID, di id: UUID) -> String? {
+        guard let p = trova(id) else { return "Proprietà non trovata" }
+        var n = p; guard n.eliminaPiano(piano) else { return "È l'unico piano: non si può eliminare." }
+        return sostituisci(n, conservando: p)
+    }
+    /// Torna a una versione precedente. Ciò che là non ha più un piano resta recuperabile.
+    func ripristina(_ v: Proprieta) {
+        guard let p = trova(v.id) else { salva(v); return }
+        if let e = sostituisci(v.conRete(di: p), conservando: p) { errore = e } else { completaEliminati(da: v, prima: p) }
+    }
+    /// Riporta un solo piano, lasciando il resto com'è. Restituisce il messaggio d'errore, o nil se riuscita.
+    func riportaPiano(_ piano: UUID, da v: Proprieta) -> String? {
+        guard let p = trova(v.id) else { return "Proprietà non trovata" }
+        var n = p; guard n.riportaPiano(piano, da: v) else { return "Il piano non si può riportare da questa versione." }
+        if let e = sostituisci(n, conservando: p) { return e }
+        completaEliminati(da: v, prima: p); return nil
+    }
+    private func completaEliminati(da v: Proprieta, prima p: Proprieta) {
+        do {
+            let c = try archivio.cestino(p.id), n = c.map { $0.completato(da: v, oggi: p) }
+            if n != c { try archivio.salvaCestino(n, di: p.id); eliminati[p.id] = n }
+        } catch { errore = "Ripristinato, ma l'elenco degli eliminati non si aggiorna: \(error.localizedDescription)" }
+    }
+    /// Restituisce ciò che va detto all'utente, o nil se è tornato tutto.
+    func recupera(_ e: Eliminato, di id: UUID) -> String? {
+        guard let i = proprieta.firstIndex(where: { $0.id == id }) else { return "Proprietà non trovata" }
+        var p = proprieta[i]; let scale = p.scale, resto = p.recupera(e)
+        if resto?.nome == e.nome { return "Non c'è più il piano o la stanza a cui era legato: ripristina prima una versione che li contiene." }
+        do {
+            // Solo le scale entrano nelle copie condivise: per il resto la revisione non cambia.
+            if p.scale != scale { guard salva(p) else { return errore ?? "Non salvato" } } else { try archivio.salvaWifi(p); proprieta[i] = p }
+        } catch { return "Non recuperato: \(error.localizedDescription)" }
+        do {
+            let v = try archivio.cestino(id).compactMap { $0.id == e.id ? resto : $0 }
+            try archivio.salvaCestino(v, di: id); eliminati[id] = v
+        } catch { return "Recuperato, ma l'elenco degli eliminati non si aggiorna: \(error.localizedDescription)" }
+        return resto.map { "Recuperato in parte. Manca ancora il piano o la stanza di: \($0.nome)." }
+    }
+    func svuotaEliminati(_ id: UUID) -> String? {
+        do { try archivio.svuotaCestino(id); eliminati[id] = []; eliminatiIlleggibili.remove(id); return nil } catch { return "Non svuotato: \(error.localizedDescription)" }
+    }
+
+    @discardableResult
+    func salvaBozze(_ id: UUID) -> Bool {
+        guard let p = trova(id) else { return false }
+        let mie = p.note.compactMap { n in bozze[n.id].map { (n.id, $0) } }
+        let cambiate = mie.filter { b in p.note.contains { $0.id == b.0 && $0.testo != b.1 } }
+        if !cambiate.isEmpty {
+            guard modifica(id, { p in for (n, t) in cambiate { if let i = p.note.firstIndex(where: { $0.id == n }) { p.note[i].testo = t } } }) else { return false }
+        }
+        for b in mie { bozze[b.0] = nil }
+        return true
+    }
+
+    func crea(nome: String) {
+        salva(Proprieta(nome: nome, modificata: Date(), edifici: [
+            Edificio(nome: "Casa", piani: [Piano(nome: "Piano terra", indice: 0, quota: 0)]),
+        ]))
+    }
+
+    /// File HTML autonomo con le sole note autorizzate.
+    func esporta(_ id: UUID, nord: Bool) throws -> URL {
+        // Si condivide ciò che si vede: prima si salvano i testi in modifica.
+        guard salvaBozze(id), let p = trova(id) else { throw ErrorePianta.datiAssenti }
+        guard let u = Bundle.main.url(forResource: "Studio", withExtension: "html") else { throw ErrorePianta.datiAssenti }
+        let html = try Scambio.html(p, modello: String(contentsOf: u, encoding: .utf8), nord: nord)
+        return try scrivi(Data(html.utf8), [p.nome], "html")
+    }
+
+    func esportaPDF(_ id: UUID, piano: UUID, nord: Bool) throws -> URL {
+        let (p, f) = try daEsportare(id, piano, nord)
+        return try scrivi(PDFPianta.crea(p, piano: f), [p.nome, f.nome], "pdf")
+    }
+
+    func esportaDXF(_ id: UUID, piano: UUID, nord: Bool) throws -> URL {
+        let (p, f) = try daEsportare(id, piano, nord)
+        return try scrivi(Data(DXF.scrivi(f, scale: p.segniScale(su: f.id)).utf8), [p.nome, f.nome], "dxf")
+    }
+
+    /// File che dicono dove si trova la casa: solo su richiesta esplicita.
+    func esportaMappa(_ id: UUID) throws -> (kml: URL, kmz: URL, geoJSON: URL) {
+        guard let p = trova(id), let k = Cartografia.kml(p), let z = Cartografia.kmz(p), let g = try Cartografia.geoJSON(p) else { throw ErrorePianta.datiAssenti }
+        return try (scrivi(Data(k.utf8), [p.nome, "mappa"], "kml"), scrivi(z, [p.nome, "mappa"], "kmz"), scrivi(g, [p.nome, "mappa"], "geojson"))
+    }
+
+    /// I file con le coordinate non restano nella memoria temporanea oltre la condivisione, nemmeno se l'app si chiude a metà.
+    static func togliFileMappa() {
+        let d = FileManager.default
+        for u in (try? d.contentsOfDirectory(at: d.temporaryDirectory, includingPropertiesForKeys: nil)) ?? [] where ["kml", "kmz", "geojson"].contains(u.pathExtension) { try? d.removeItem(at: u) }
+    }
+
+    private func daEsportare(_ id: UUID, _ piano: UUID, _ nord: Bool) throws -> (Proprieta, Piano) {
+        guard salvaBozze(id), let p = trova(id).map({ Scambio.copiaCondivisibile($0, nord: nord) }), let f = p.edifici.flatMap(\.piani).first(where: { $0.id == piano })
+        else { throw ErrorePianta.datiAssenti }
+        return (p, f)
+    }
+
+    private func scrivi(_ dati: Data, _ nome: [String], _ tipo: String) throws -> URL {
+        let dest = FileManager.default.temporaryDirectory.appending(path: Self.nomeFile(nome) + "." + tipo)
+        try dati.write(to: dest, options: .atomic)
+        return dest
+    }
+
+    nonisolated static func nomeFile(_ parti: [String]) -> String {
+        let n = parti.flatMap { $0.components(separatedBy: CharacterSet.alphanumerics.inverted) }.filter { !$0.isEmpty }.joined(separator: "-")
+        return n.isEmpty ? "rilievo" : String(n.prefix(80))
+    }
+
+    func leggi(_ url: URL) throws -> Proprieta {
+        let accesso = url.startAccessingSecurityScopedResource()
+        defer { if accesso { url.stopAccessingSecurityScopedResource() } }
+        let dati = try Data(contentsOf: url)
+        return url.pathExtension.lowercased() == "json" ? try Formato.decodifica(dati) : try Scambio.leggi(html: String(decoding: dati, as: UTF8.self))
+    }
+}

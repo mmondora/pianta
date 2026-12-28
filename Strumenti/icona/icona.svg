@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1FB6A6"/><stop offset="1" stop-color="#0B4F7A"/></linearGradient>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9A4D"/><stop offset="1" stop-color="#F25C2A"/></linearGradient>
+    <filter id="o" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="20" stdDeviation="24" flood-color="#04283F" flood-opacity=".38"/></filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#f)"/>
+  <!-- Carta piegata in tre -->
+  <g filter="url(#o)">
+    <path d="M152 330 L392 250 L392 790 L152 870 Z" fill="#FFFFFF"/>
+    <path d="M392 250 L632 330 L632 870 L392 790 Z" fill="#DDEBEE"/>
+    <path d="M632 330 L872 250 L872 790 L632 870 Z" fill="#FFFFFF"/>
+  </g>
+  <!-- Pianta: muri che seguono le pieghe, porta e finestra -->
+  <g fill="none" stroke="#123B55" stroke-width="30" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M218 398 L392 340 L632 420 L806 362 L806 722 L632 780 L520 743"/>
+    <path d="M430 713 L392 700 L218 758 L218 398"/>
+    <path d="M392 340 L392 466 M392 588 L392 700"/>
+    <path d="M392 583 L632 663 L688 644"/>
+  </g>
+  <path d="M430 713 A92 92 0 0 1 520 655 L520 743" fill="none" stroke="#1FB6A6" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M218 520 L218 640" stroke="#4FC3E8" stroke-width="30" stroke-linecap="round"/>
+  <!-- Bandierina -->
+  <g filter="url(#o)">
+    <ellipse cx="640" cy="560" rx="46" ry="17" fill="#123B55" opacity=".28"/>
+    <path d="M640 556 L640 150" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round"/>
+    <path d="M657 150 C730 110 790 200 880 158 L880 338 C790 380 730 290 657 330 Z" fill="url(#s)"/>
+  </g>
+</svg>

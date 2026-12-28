@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>it</string>
+	<key>CFBundleDisplayName</key>
+	<string>Pianta</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_pianta-wifi._tcp</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Pianta usa fotocamera e LiDAR per misurare le stanze e per sapere dove sei mentre misuri il Wi-Fi o segni terrazzi, prese e luci. Le immagini restano sul telefono.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Pianta misura il Wi-Fi scambiando dati di prova con un tuo computer sulla rete di casa.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Pianta usa la posizione solo nelle schermate Bandierine GPS, per situare la casa sulla mappa, Mappa, per segnare gli angoli della proprietà, e Nord, per correggere la bussola. Resta sul telefono e non entra nelle copie condivise.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Pianta registra le note vocali che colleghi a stanze e superfici.</string>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+</dict>
+</plist>

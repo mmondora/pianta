@@ -1,0 +1,4 @@
+// DEVELOPMENT_TEAM va in Locale.xcconfig, che non entra nel repository.
+// Sul telefono di chi sviluppa resta questo: cambiarlo creerebbe un'altra app, senza i rilievi. Per TestFlight: PIANTA_ID=com.example.pianta.
+PIANTA_ID = local.pianta.app
+#include? "Locale.xcconfig"

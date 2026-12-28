@@ -1,0 +1,53 @@
+name: Pianta
+options:
+  deploymentTarget: { iOS: "26.0" }
+  createIntermediateGroups: true
+configFiles: { Debug: Base.xcconfig, Release: Base.xcconfig }
+packages:
+  PiantaCore: { path: PiantaCore }
+targets:
+  Pianta:
+    type: application
+    platform: iOS
+    sources: [App]
+    dependencies: [{ package: PiantaCore }]
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Pianta
+        CFBundleDevelopmentRegion: it
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        # Solo https di sistema: nessuna crittografia propria da dichiarare.
+        ITSAppUsesNonExemptEncryption: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSCameraUsageDescription: Pianta usa fotocamera e LiDAR per misurare le stanze e per sapere dove sei mentre misuri il Wi-Fi o segni terrazzi, prese e luci. Le immagini restano sul telefono.
+        NSLocalNetworkUsageDescription: Pianta misura il Wi-Fi scambiando dati di prova con un tuo computer sulla rete di casa.
+        NSLocationWhenInUseUsageDescription: Pianta usa la posizione solo nelle schermate Bandierine GPS, per situare la casa sulla mappa, Mappa, per segnare gli angoli della proprietà, e Nord, per correggere la bussola. Resta sul telefono e non entra nelle copie condivise.
+        NSBonjourServices: [_pianta-wifi._tcp]
+        NSMicrophoneUsageDescription: Pianta registra le note vocali che colleghi a stanze e superfici.
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: $(PIANTA_ID)
+      MARKETING_VERSION: "0.38"
+      CURRENT_PROJECT_VERSION: "40"
+      SWIFT_VERSION: "6.0"
+      TARGETED_DEVICE_FAMILY: "1"
+      CODE_SIGN_STYLE: Automatic
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  PiantaUITest:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITest]
+    dependencies: [{ target: Pianta }]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: local.pianta.uitest
+      GENERATE_INFOPLIST_FILE: YES
+      SWIFT_VERSION: "6.0"
+schemes:
+  Pianta:
+    build: { targets: { Pianta: all } }
+    # La validazione Metal ferma l'app su una texture interna del motore grafico di Apple (tonemapLUT) durante RoomPlan.
+    # Senza debugger un errore produce un rapporto di crash invece di congelare il telefono.
+    run: { debugEnabled: false, enableGPUValidationMode: disabled }
+    test: { targets: [PiantaUITest] }

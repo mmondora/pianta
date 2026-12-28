@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob:">
+<title>Pianta Studio</title>
+<style>
+:root{color-scheme:light dark;--carta:light-dark(#f6f7f5,#171a19);--foglio:light-dark(#fff,#202423);--testo:light-dark(#1d2422,#e8ecea);--tenue:light-dark(#5d6864,#9ba8a3);--riga:light-dark(#d5dbd8,#38403d);--accento:light-dark(#0b6e5b,#5cc9b0)}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--carta);color:var(--testo);font:16px/1.45 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--riga)}h1{font-size:20px;margin:0 auto 0 0}h2{font-size:16px;margin:20px 0 8px}h3{margin:0}
+button,select,input,textarea{font:inherit;color:inherit;background:var(--foglio);border:1px solid var(--riga);border-radius:6px;padding:8px 10px;min-height:44px}button:disabled{opacity:.45}#html{background:var(--accento);color:var(--carta);border:0}
+:focus-visible{outline:2px solid var(--accento);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px}#tavola{padding:16px}#pianta,#tela{display:block;width:100%;height:calc(100vh - 290px);min-height:320px;background:var(--foglio);border:1px solid var(--riga)}aside{padding:0 16px 24px;border-left:1px solid var(--riga)}
+@media(max-width:800px){main{display:block}#pianta,#tela{height:55vh}aside{border:0}}
+ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}li input,li textarea{width:100%}small,p{color:var(--tenue)}#dettagli{display:grid;gap:8px;margin-top:16px}#dettagli label{display:grid}#livelli{display:flex;flex-wrap:wrap;gap:16px;padding-top:8px}#livelli input{min-height:0}
+#demo{background:#ffd34d;color:#222;padding:4px 8px;border-radius:4px}#dasalvare{color:var(--accento)}#bozza{padding:8px 16px}#stato{color:light-dark(#a52a16,#ff9c87);padding:0 16px}
+.pavimento{fill:var(--carta);stroke:#bbb;stroke-width:.02}.muro{stroke:var(--testo);stroke-width:.1}.perimetrale{stroke-width:.18}.portante{stroke-width:.26}.porta{stroke:#c77b1e;stroke-width:.14}.finestra{stroke:#2f8fd0;stroke-width:.14}.apertura{stroke:var(--foglio);stroke-width:.12}line{cursor:pointer}.oggetto{fill:none;stroke:var(--tenue);stroke-width:.02}.scala{fill:none;stroke:#8a4bbd;stroke-width:.02}.scala.freccia{stroke-width:.04}.parziale{stroke-dasharray:.08 .06}.freccianord{fill:none;stroke:#c0392b;stroke-width:.04}#nord{margin:8px 0 0}.nota{fill:var(--accento)}.scelto{stroke:var(--accento);stroke-width:.18}polygon.scelto{stroke-width:.05}text{fill:var(--testo);text-anchor:middle;pointer-events:none}.quota{font-size:.18px;fill:var(--tenue)}.nome{font-size:.26px}.presa{stroke:transparent;stroke-width:.35}.sposta{touch-action:none}.sposta line:not(.guida){cursor:grab}.taglia,.taglia *{cursor:crosshair}.guida{stroke:#d6336c;stroke-width:.04;stroke-dasharray:.12 .08;pointer-events:none}.guida-punto{fill:none;stroke:#d6336c;stroke-width:.04;pointer-events:none}.linea-taglio{fill:none;stroke:#c0392b;stroke-width:.03;stroke-dasharray:.3 .08 .06 .08;pointer-events:none}.punta{stroke-dasharray:none;stroke-width:.05}.oltre,.tagliato{fill:none;stroke-linecap:round;stroke-linejoin:round;cursor:pointer;stroke-width:.1}.oltre polygon{fill:var(--foglio);stroke:var(--foglio);stroke-width:.01}.oltre polyline{stroke:var(--tenue);stroke-width:.015;opacity:.7}.oltre.finestra polygon{fill:light-dark(#e3f0fa,#21384a);stroke:light-dark(#e3f0fa,#21384a)}.oltre.porta polygon{fill:light-dark(#f6ead9,#46341f);stroke:light-dark(#f6ead9,#46341f)}.oltre.scelto polygon{fill:light-dark(#cfeae3,#1d4a40);stroke:light-dark(#cfeae3,#1d4a40)}.tagliato{stroke:var(--testo);stroke-width:.07}.tagliato.perimetrale{stroke-width:.11}.tagliato.portante{stroke-width:.15}.tagliato.porta{stroke:#c77b1e}.tagliato.finestra{stroke:#2f8fd0}.tagliato.oggetto,.tagliato.scala{stroke-width:.03;stroke:var(--tenue)}.tagliato.scelto{stroke:var(--accento);stroke-width:.14}.livello{fill:none;stroke:var(--tenue);stroke-width:.012;stroke-dasharray:.1 .06}#strumenti,#comandi-sezione{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding-bottom:8px}#strumenti label,#comandi-sezione label,#riga-versioni{display:flex;gap:8px;align-items:center}#strumenti input,#comandi-sezione input,#riga-versioni input{min-height:0;padding:0}#aiuto2d{margin:8px 0 0}#nuova-versione{display:grid;gap:8px;margin-bottom:8px}.differenze{margin-top:8px;font-size:14px}.differenze button{width:100%;text-align:left}#riga-versioni{margin-top:8px;font-size:14px}#tela{touch-action:none;height:calc(100vh - 270px);min-height:320px}#comandi3d{display:flex;flex-wrap:wrap;gap:8px;padding-top:8px;align-items:center}#comandi3d label{display:flex;gap:8px;align-items:center}#comandi3d input{min-height:0;padding:0}button[aria-pressed=true]{background:var(--accento);color:var(--carta)}#cammina button{min-width:44px}#file{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px}
+</style></head><body>
+<header><h1 id="titolo">Pianta Studio</h1><span id="demo" hidden>Dati dimostrativi</span><span id="dasalvare" hidden>Modifiche non salvate</span><span role="group" aria-label="Vista"><button id="vista-2d" aria-pressed="true">Pianta</button> <button id="vista-3d" aria-pressed="false">3D</button> <button id="vista-sezione" aria-pressed="false">Sezione</button></span><select id="piani" aria-label="Piano"></select><button id="annulla">Annulla</button><button id="ripeti">Ripeti</button><button id="json">Esporta JSON</button><button id="html">Salva copia HTML</button></header>
+<div id="stato" role="status"></div>
+<div id="bozza" hidden>In questo browser c'è una bozza non salvata di questo rilievo. <button id="ripristina">Ripristina</button> <button id="elimina">Elimina bozza</button></div>
+<main><section id="tavola"><div id="strumenti"><span role="group" aria-label="Strumento"><button data-strumento="scegli">Scegli</button> <button data-strumento="piu">Più elementi</button> <button data-strumento="sposta">Sposta</button></span><label><input type="checkbox" id="calamita" checked> Calamita</label></div><div id="comandi-sezione" hidden><label>Taglio <select id="direzione"><option value="lungo">Lungo i muri</option><option value="traverso">Di traverso</option><option value="mano" disabled hidden>Tracciato a mano</option></select></label><button id="traccia">Traccia sulla pianta</button><label>Posizione <input type="range" id="posizione" min="-1" max="1" step="0.05" value="0" aria-label="Posizione del taglio"></label><button id="giralato">Guarda dall'altra parte</button><label><input type="checkbox" id="oltre" checked> Ciò che sta oltre</label><label><input type="checkbox" id="sezione-tutti" checked> Tutti i piani</label></div><svg id="pianta" role="img" aria-label="Pianta del piano" tabindex="0"></svg><p id="aiuto2d" role="status"></p><canvas id="tela" hidden tabindex="0" role="img" aria-label="Modello 3D"></canvas><p id="nord" hidden></p><div id="comandi3d" hidden><button data-camera="orbita">Prospettiva</button><button data-camera="assonometria">Assonometria</button><button data-camera="alto">Dall'alto</button><button data-camera="interno">Entra</button><label>Aspetto <select id="aspetto"><option value="aperto">Vedi dentro</option><option value="solido">Pieno</option><option value="trasparente">Trasparente</option><option value="fili">Solo linee</option></select></label><label><input type="checkbox" id="tutti-piani"> Tutti i piani</label><label>Taglia in altezza <input type="range" id="taglio" min="0" max="100" value="100" aria-label="Altezza del taglio"><output id="quota-taglio"></output></label><span id="cammina" role="group" aria-label="Cammina" hidden><button data-passo="gira-sinistra" aria-label="Gira a sinistra">↺</button> <button data-passo="avanti" aria-label="Avanti">▲</button> <button data-passo="indietro" aria-label="Indietro">▼</button> <button data-passo="gira-destra" aria-label="Gira a destra">↻</button></span><button id="glb">Esporta GLB</button><button id="obj">Esporta OBJ</button><button id="stl">Esporta STL</button><button id="ply">Esporta PLY</button><button id="ifc">Esporta IFC</button></div><p id="aiuto3d" hidden></p><div id="livelli" role="group" aria-label="Livelli"><label><input type="checkbox" id="pavimenti-livello" checked> Pavimenti</label><label><input type="checkbox" id="muri-livello" checked> Muri</label><label><input type="checkbox" id="varchi-livello" checked> Porte e finestre</label><label><input type="checkbox" id="oggetti-livello" checked> Oggetti</label><label><input type="checkbox" id="scale-livello" checked> Scale</label><label><input type="checkbox" id="misure-livello" checked> Misure (* a mano, ? non misurato)</label><label><input type="checkbox" id="nomi-livello" checked> Nomi</label><label hidden><input type="checkbox" id="taglio-livello" checked> Linea di sezione</label><label><input type="checkbox" id="note-livello" checked>  Note</label></div><p>Un livello spento non entra in immagini e modelli 3D. Le copie HTML, JSON e CSV contengono sempre tutto.</p><div id="file" role="group" aria-label="Esporta"><button id="csv">Esporta CSV</button><button id="svg">Esporta SVG</button><button id="png">Esporta PNG</button><button id="jpeg">Esporta JPEG</button></div></section>
+<aside><div id="dettagli"></div><h2>Stanze</h2><ul id="stanze"></ul><h2>Note</h2><ul id="note"></ul><h2>Versioni</h2><div id="nuova-versione"><input id="nome-versione" placeholder="Nome, per esempio Prima dei lavori" aria-label="Nome della versione"><button id="conserva">Conserva com'è ora</button></div><ul id="versioni"></ul><label id="riga-versioni" hidden><input type="checkbox" id="con-versioni"> Metti le versioni nella copia HTML: chi la riceve vede anche nomi, misure e note di prima</label></aside></main>
+<script id="pianta-dati" type="application/json">{}</script>
+<script id="pianta-versioni" type="application/json">[]</script>
+<script>// Logica pura dello Studio: nessun accesso al DOM, provata con `node --test Studio/`.
+const Logica = (() => {
+  const INIZIO = '<script id="pianta-dati" type="application/json">', VERSIONI = '<script id="pianta-versioni" type="application/json">', FINE = '</scr' + 'ipt>';
+  const applica = (m, [x, y, z]) => [0, 1, 2].map(i => m[i] * x + m[4 + i] * y + m[8 + i] * z + m[12 + i]);
+  const stanze = p => p.edifici.flatMap(e => e.piani.flatMap(f => f.stanze));
+  const contorno = s => {
+    const w = s.larghezza / 2, h = s.altezza / 2;
+    const l = s.contorno.length >= 3 ? s.contorno.map(p => [p.x, p.y, p.z]) : [[-w, -h, 0], [w, -h, 0], [w, h, 0], [-w, h, 0]];
+    return l.map(p => applica(s.trasformata, p));
+  };
+  const base = s => [-1, 1].map(v => applica(s.trasformata, [v * s.larghezza / 2, -s.altezza / 2, 0]));
+  const area = p => Math.abs(p.reduce((t, a, i) => { const b = p[(i + 1) % p.length]; return t + a[0] * b[2] - b[0] * a[2]; }, 0)) / 2;
+  const areaPavimento = st => {
+    const p = st.superfici.filter(s => s.tipo === 'pavimento');
+    return p.length ? p.reduce((t, s) => t + area(contorno(s)), 0) : null;
+  };
+  const trova = (p, id) => stanze(p).flatMap(s => s.superfici).find(s => s.id === id);
+  // Sposta lungo il muro (asse X locale) e in altezza. La base resta ferma quando cambia l'altezza.
+  // Porte e finestre seguono il muro che le contiene. Restituisce false se non cambia nulla.
+  const correggi = (p, id, { larghezza, altezza, lungo = 0, su = 0 }) => {
+    const s = trova(p, id);
+    if (!s) throw new Error('Superficie inesistente');
+    if (!Number.isFinite(lungo) || !Number.isFinite(su)) throw new Error('Spostamento non valido');
+    const mano = { ...s.aMano };
+    // undefined: invariata. null: toglie la misura a mano e torna alla scansione, se è nota.
+    const nuova = (nome, v) => {
+      if (v === undefined || v === mano[nome]) return s[nome];
+      if (v === null) { if (!(nome in mano)) return s[nome]; if (!s.scansione?.[nome]) throw new Error('La scansione non è nota: scrivi una misura'); delete mano[nome]; return s.scansione[nome]; }
+      if (!(v > 0 && v < 1000)) throw new Error('Misura non valida');
+      return mano[nome] = v;
+    };
+    const w = nuova('larghezza', larghezza), h = nuova('altezza', altezza);
+    if (JSON.stringify(mano) === JSON.stringify(s.aMano ?? {}) && !lungo && !su) return false;
+    if (w !== s.larghezza || h !== s.altezza) {
+      if (!s.contorno.every(q => Math.abs(Math.abs(q.x) - s.larghezza / 2) < 0.001 && Math.abs(Math.abs(q.y) - s.altezza / 2) < 0.001))
+        throw new Error('Questa superficie ha un contorno irregolare: le misure non sono modificabili qui');
+      for (const q of s.contorno) { q.x *= w / s.larghezza; q.y *= h / s.altezza; }
+    }
+    const t = s.trasformata, sposta = (z, dx, dy) => { for (let i = 0; i < 3; i++) z.trasformata[12 + i] += t[i] * dx + t[4 + i] * dy; };
+    if (lungo || su) {
+      s.provenienza = 'dichiarato';
+      for (const f of stanze(p).flatMap(r => r.superfici)) if (f.genitoreID === id) { sposta(f, lungo, su); f.provenienza = 'dichiarato'; }
+    }
+    sposta(s, lungo, su + (s.tipo === 'pavimento' ? 0 : (h - s.altezza) / 2));
+    s.larghezza = w; s.altezza = h;
+    if (Object.keys(mano).length) s.aMano = mano; else delete s.aMano;
+    return true;
+  };
+  const blocco = (html, inizio, v) => {
+    const a = html.indexOf(inizio), b = html.indexOf(FINE, a + inizio.length);
+    if (a < 0 || b < 0) throw new Error('Modello non valido');
+    return html.slice(0, a + inizio.length) + JSON.stringify(v, null, 2).replaceAll('<', '\\u003c') + html.slice(b);
+  };
+  // Le versioni contengono testi e misure di prima: si scrivono solo se richiesto, altrimenti si tolgono dal file.
+  const inserisci = (html, p, versioni = []) => blocco(html.includes(VERSIONI) ? blocco(html, VERSIONI, versioni) : html, INIZIO, p);
+  const versioni = html => {
+    const a = html.indexOf(VERSIONI), b = html.indexOf(FINE, a + VERSIONI.length); if (a < 0 || b < 0) return [];
+    try { const v = JSON.parse(html.slice(a + VERSIONI.length, b)); return Array.isArray(v) ? v.filter(k => k?.stato?.edifici) : []; } catch { return []; }
+  };
+  const estrai = html => {
+    const a = html.indexOf(INIZIO), b = html.indexOf(FINE, a + INIZIO.length);
+    if (a < 0 || b < 0) throw new Error('Dati assenti');
+    return JSON.parse(html.slice(a + INIZIO.length, b));
+  };
+  // Come Scala.segno nell'app: linee in pianta [x, z] e freccia verso l'alto. Con un solo capo si vede solo l'attacco.
+  const lungo = p => p.slice(1).reduce((t, b, i) => t + Math.hypot(b[0] - p[i][0], b[1] - p[i][1]), 0);
+  const segnoScala = (s, piano, nome) => {
+    const basso = piano === s.bassoID;
+    if (!basso && piano !== s.altoID) return null;
+    const xz = q => [q.x, q.z], medio = c => [(c.a.x + c.b.x) / 2, (c.a.z + c.b.z) / 2], largo = c => Math.hypot(c.b.x - c.a.x, c.b.z - c.a.z);
+    const scritta = (basso ? 'sale: ' : 'scende: ') + nome + (s.gradini ? `, ${s.gradini} gradini` : '');
+    let p, w, n, completa = false;
+    if (s.partenza && s.arrivo) {
+      p = [medio(s.partenza), ...s.partenza.giri.map(xz), ...s.arrivo.giri.map(xz).reverse(), medio(s.arrivo)];
+      completa = lungo(p) > 0.2;
+    }
+    if (completa) { w = Math.min(largo(s.partenza), largo(s.arrivo)); n = s.gradini ? Math.max(s.gradini - 1, 1) : Math.max(2, Math.round(lungo(p) / 0.28)); }
+    else {
+      const c = basso ? s.partenza : s.arrivo;
+      if (!c) return null;
+      const m = medio(c), f = [m[0] + c.verso.x * 1.2, m[1] + c.verso.z * 1.2];
+      p = basso ? [m, f] : [f, m]; w = largo(c); n = 4;
+    }
+    n = Math.min(n, 60);
+    const linee = [], tutta = lungo(p); let fatta = 0;
+    p.slice(1).forEach((b, i) => {
+      const a = p[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (l > 0.05) {
+        const x = (b[0] - a[0]) / l, z = (b[1] - a[1]) / l, m = w / 2, q = (t, k) => [a[0] + x * t - z * k, a[1] + z * t + x * k];
+        linee.push([q(0, m), q(l, m)], [q(0, -m), q(l, -m)]);
+        for (let k = 0; k <= n; k++) { const t = k * tutta / n - fatta; if (t >= (i ? m : -1e-6) && t <= (i === p.length - 2 ? l + 1e-6 : l - m)) linee.push([q(t, m), q(t, -m)]); }
+      }
+      fatta += l;
+    });
+    const f = p.at(-1), d = p.at(-2), l = Math.max(Math.hypot(f[0] - d[0], f[1] - d[1]), 1e-9), x = (f[0] - d[0]) / l * 0.2, z = (f[1] - d[1]) / l * 0.2;
+    return { linee, freccia: p, punta: [[f[0] - x - z * 0.6, f[1] - z + x * 0.6], f, [f[0] - x + z * 0.6, f[1] - z - x * 0.6]], scritta, completa };
+  };
+  // Gradi di cui girare la pianta in senso orario perché il nord stia in alto: come Orientamento.gira nell'app.
+  const gira = gradi => { const a = gradi * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return ([x, z]) => gradi ? [x * c - z * s, x * s + z * c] : [x, z]; };
+  // Una bozza può venire da un'esportazione precedente: il nord è sempre quello del file aperto, o nessuno se il file non lo contiene.
+  const conNordDi = (bozza, file) => {
+    const b = structuredClone(bozza), o = new Map(file.edifici.flatMap(e => e.piani).map(f => [f.id, f.orientamento]));
+    for (const f of b.edifici.flatMap(e => e.piani)) if (o.get(f.id)) f.orientamento = structuredClone(o.get(f.id)); else delete f.orientamento;
+    return b;
+  };
+  const FONTI = { bussola: 'bussola', bandierine: 'bandierine GPS', aMano: 'indicazione a mano' };
+  const nord = o => o ? ['Nord in alto: ' + (FONTI[o.fonte] ?? 'fonte non nota') + (o.suo ? '' : ' di un altro piano'), o.errore == null ? '' : `errore stimato ± ${Math.ceil(o.errore)}°`, o.avviso].filter(Boolean).join(', ') : '';
+  class Cronologia {
+    constructor(p) { this.passi = [structuredClone(p)]; this.i = 0; }
+    get stato() { return this.passi[this.i]; }
+    modifica(f) { const n = structuredClone(this.stato); if (f(n) === false) return; this.passi.splice(this.i + 1); this.passi.push(n); this.i++; }
+    annulla() { if (this.i) this.i--; }
+    ripeti() { if (this.i < this.passi.length - 1) this.i++; }
+  }
+  // Una riga per stanza e una per superficie, da aprire in un foglio di calcolo italiano.
+  const csv = p => {
+    // Un testo che comincia come una formula verrebbe eseguito.
+    const testo = t => { t = String(t ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[";\n\r]/.test(t) ? '"' + t.replaceAll('"', '""') + '"' : t; };
+    const n = v => v == null ? '' : v.toFixed(3).replace('.', ','), fonte = (s, k) => s.aMano?.[k] ? 'a mano' : s.scansione?.[k] ? 'scansione' : 'non misurata';
+    const r = [['Piano', 'Stanza', 'Elemento', 'Ruolo', 'Larghezza (m)', 'Fonte larghezza', 'Altezza o profondità (m)', 'Fonte altezza', 'Area lorda (m²)', 'Affidabilità']];
+    for (const f of p.edifici.flatMap(e => e.piani)) for (const st of f.stanze) {
+      const a = areaPavimento(st); r.push([f.nome, st.nome, 'stanza', '', '', '', '', '', n(a), '']);
+      for (const s of st.superfici) r.push([f.nome, st.nome, s.tipo, s.ruolo, n(s.larghezza), fonte(s, 'larghezza'), n(s.altezza), fonte(s, 'altezza'), n(s.contorno.length >= 3 ? areaPiana(s.contorno) : s.larghezza * s.altezza), s.affidabilita]);
+    }
+    return '\ufeff' + r.map(c => c.map(testo).join(';')).join('\r\n') + '\r\n';
+  };
+  const areaPiana = c => Math.abs(c.reduce((t, a, i) => { const b = c[(i + 1) % c.length]; return t + a.x * b.y - b.x * a.y; }, 0)) / 2;
+  return { csv, stanze, contorno, base, area, areaPavimento, trova, correggi, inserisci, versioni, estrai, segnoScala, gira, nord, conNordDi, Cronologia };
+})();
+if (typeof module !== 'undefined') module.exports = Logica;
+</script><script>// Modifiche a più elementi, calamita e versioni: logica pura, senza DOM.
+const Editor = (L => {
+  const VARCHI = ['porta', 'finestra', 'apertura'], piani = p => p.edifici.flatMap(e => e.piani);
+  const pianoDi = (p, id) => piani(p).find(f => f.stanze.some(s => s.superfici.some(k => k.id === id)));
+  const stanzaDi = (p, id) => L.stanze(p).find(s => s.superfici.some(k => k.id === id));
+  const estremi = s => L.base(s).map(q => [q[0], q[2]]), lungo = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const piede = s => s.trasformata[13] - s.altezza / 2;
+  const uguali = (s, t) => {
+    if (s.tipo !== t.tipo || Math.abs(piede(s) - piede(t)) > 0.01) return false; const [a, b] = estremi(s), [c, d] = estremi(t), v = (x, y) => lungo(x, y) < 0.01;
+    return v(a, c) && v(b, d) || v(a, d) && v(b, c);
+  };
+  // Dividendo a T, da una parte il muro è intero e dall'altra a pezzi: stanno sulla stessa retta e si coprono in parte.
+  const stessaParete = (s, t) => {
+    if (s.tipo !== 'muro' || t.tipo !== 'muro' || Math.abs(piede(s) - piede(t)) > 0.01) return false; const [a, b] = estremi(s), l = lungo(a, b); if (l < 0.01) return false;
+    const u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], e = estremi(t).map(q => [(q[0] - a[0]) * u[0] + (q[1] - a[1]) * u[1], (q[1] - a[1]) * u[0] - (q[0] - a[0]) * u[1]]);
+    return e.every(k => Math.abs(k[1]) < 0.01) && Math.min(l, Math.max(e[0][0], e[1][0])) - Math.max(0, Math.min(e[0][0], e[1][0])) > 0.3;
+  };
+  // Solo stanze nate dalla stessa divisione: due muri accostati di stanze diverse restano due muri.
+  const famiglia = s => s.divisaDa ?? s.id;
+  // Lo stesso elemento può comparire in due ambienti ricavati dividendo una stanza: si muovono insieme.
+  const conGemelle = (p, ids) => {
+    const r = new Set(ids);
+    for (const id of r) { const s = L.trova(p, id), f = s && s.tipo !== 'pavimento' && pianoDi(p, id), di = f && famiglia(stanzaDi(p, id)); if (f) for (const t of f.stanze.filter(x => famiglia(x) === di).flatMap(x => x.superfici)) if (uguali(s, t) || stessaParete(s, t)) r.add(t.id); }
+    return [...r];
+  };
+  // Chi si muove: i muri con ciò che contengono, e a parte le aperture scelte senza il loro muro, che scorrono soltanto.
+  const mobili = (p, ids) => {
+    const tutte = L.stanze(p).flatMap(s => s.superfici), scelte = conGemelle(p, ids).map(id => tutte.find(s => s.id === id)).filter(Boolean);
+    const muri = scelte.filter(s => s.tipo === 'muro'), di = new Set(muri.map(s => s.id)), contenute = tutte.filter(s => s.genitoreID && di.has(s.genitoreID)), gia = new Set(contenute.map(s => s.id));
+    return { muri, contenute, sole: scelte.filter(s => VARCHI.includes(s.tipo) && !gia.has(s.id)) };
+  };
+  // Quanto può scorrere un'apertura restando nel suo muro. Se ne esce già, non deve uscirne di più.
+  // Una porta comune a due ambienti deve restare in entrambi i muri.
+  const muriDi = (p, s) => conGemelle(p, [s.id]).map(id => L.trova(p, L.trova(p, id).genitoreID)).filter(Boolean);
+  const corsa = (p, s, d) => muriDi(p, s).reduce((v, m) => corsaIn(m, s, v), d);
+  const corsaIn = (m, s, d) => {
+    const u = [s.trasformata[0], s.trasformata[2]], t = estremi(m).map(q => (q[0] - s.trasformata[12]) * u[0] + (q[1] - s.trasformata[14]) * u[1]).sort((a, b) => a - b);
+    return Math.max(Math.min(t[0] + s.larghezza / 2, 0), Math.min(Math.max(t[1] - s.larghezza / 2, 0), d));
+  };
+  // Sposta in pianta di [dx, dz] metri. Restituisce gli identificatori mossi, o false se non si è mosso nulla.
+  const sposta = (p, ids, [dx, dz]) => {
+    if (!Number.isFinite(dx) || !Number.isFinite(dz)) throw new Error('Spostamento non valido');
+    const { muri, contenute, sole } = mobili(p, ids);
+    if (!muri.length && !sole.length) throw new Error('Il pavimento resta dov\'è: scegli muri, porte o finestre');
+    const di = new Set(muri.map(s => s.id));
+    // Una stanza intera porta con sé mobili, scale, note e misure: lo fa l'app, qui resterebbero indietro.
+    const intera = L.stanze(p).find(s => { const m = s.superfici.filter(k => k.tipo === 'muro'); return m.length > 2 && m.every(k => di.has(k.id)); });
+    if (intera) throw new Error(`Hai scelto tutti i muri di ${intera.nome}: per spostare una stanza intera usa Allinea stanze nell'app`);
+    const mossi = [], muovi = (s, x, z) => { if (Math.hypot(x, z) < 1e-6) return; s.trasformata[12] += x; s.trasformata[14] += z; s.provenienza = 'dichiarato'; mossi.push(s.id); };
+    const passi = sole.map(s => { const u = [s.trasformata[0], s.trasformata[2]], k = corsa(p, s, dx * u[0] + dz * u[1]); return [s, u[0] * k, u[1] * k]; });
+    for (const s of [...muri, ...contenute]) muovi(s, dx, dz);
+    for (const x of passi) muovi(...x);
+    return mossi.length ? mossi : false;
+  };
+  // Corregge lo spostamento perché ciò che si muove si fermi su angoli e linee dei muri vicini.
+  const calamita = (p, ids, [dx, dz], soglia = 0.15) => {
+    const niente = { delta: [dx, dz], guide: [], punto: null }, { muri, sole } = mobili(p, ids), primo = muri[0] ?? sole[0]; if (!primo) return niente;
+    if (!muri.length) {
+      const s = sole[0], m = s.genitoreID && L.trova(p, s.genitoreID); if (!m || sole.length > 1 && conGemelle(p, [s.id]).length < sole.length) return niente;
+      const u = [s.trasformata[0], s.trasformata[2]], v = corsa(p, s, dx * u[0] + dz * u[1]), [a, b] = estremi(m), t = q => (q[0] - s.trasformata[12]) * u[0] + (q[1] - s.trasformata[14]) * u[1];
+      const mete = [(t(a) + t(b)) / 2, Math.min(t(a), t(b)) + s.larghezza / 2, Math.max(t(a), t(b)) - s.larghezza / 2].filter(k => Math.abs(k - v) <= soglia).sort((x, y) => Math.abs(x - v) - Math.abs(y - v));
+      const k = mete[0] ?? v; return { delta: [u[0] * k, u[1] * k], guide: mete.length ? [[a, b]] : [], punto: null };
+    }
+    const mossi = new Set(muri.map(s => s.id)), miei = muri.map(estremi).filter(([a, b]) => lungo(a, b) > 0.05), piu = q => [q[0] + dx, q[1] + dz];
+    const fissi = (pianoDi(p, primo.id)?.stanze ?? []).flatMap(s => s.superfici).filter(s => s.tipo === 'muro' && !mossi.has(s.id)).map(estremi).filter(([a, b]) => lungo(a, b) > 0.05);
+    // Prima un angolo su un angolo. Quelli già uniti in partenza non trattengono, altrimenti non ci si staccherebbe mai.
+    let angolo = null;
+    for (const q of miei.flat()) for (const n of fissi) for (const r of n) { const d = lungo(piu(q), r); if (d <= soglia && lungo(q, r) > 0.001 && d < (angolo?.d ?? Infinity)) angolo = { d, r, n, delta: [r[0] - q[0], r[1] - q[1]] }; }
+    if (angolo) return { delta: angolo.delta, guide: [angolo.n], punto: angolo.r };
+    // Poi le linee: un muro in fila con uno parallelo, o un suo estremo su uno che lo incontra. Al massimo due direzioni.
+    const righe = [];
+    for (const n of fissi) {
+      const l = lungo(...n), u = [(n[1][0] - n[0][0]) / l, (n[1][1] - n[0][1]) / l], f = [-u[1], u[0]], scarto = q => (n[0][0] - q[0]) * f[0] + (n[0][1] - q[1]) * f[1], posto = q => (q[0] - n[0][0]) * u[0] + (q[1] - n[0][1]) * u[1];
+      for (const m of miei) {
+        const a = piu(m[0]), b = piu(m[1]), k = lungo(a, b), c = Math.abs((b[0] - a[0]) * u[0] + (b[1] - a[1]) * u[1]) / k, t = [posto(a), posto(b)];
+        if (c > Math.cos(5 * Math.PI / 180)) { const d = (scarto(a) + scarto(b)) / 2; if (Math.abs(d) <= soglia && Math.min(Math.max(...t), l) - Math.max(Math.min(...t), 0) >= -1) righe.push({ d, f, n }); }
+        else if (c < 0.87) for (const q of [a, b]) { const d = scarto(q); if (Math.abs(d) <= soglia && posto(q) >= -soglia && posto(q) <= l + soglia) righe.push({ d, f, n }); }
+      }
+    }
+    righe.sort((a, b) => Math.abs(a.d) - Math.abs(b.d));
+    const a = righe[0]; if (!a) return niente;
+    const b = righe.find(r => Math.abs(r.f[0] * a.f[0] + r.f[1] * a.f[1]) < 0.5); if (!b) return { delta: [dx + a.d * a.f[0], dz + a.d * a.f[1]], guide: [a.n], punto: null };
+    const det = a.f[0] * b.f[1] - a.f[1] * b.f[0]; return { delta: [dx + (a.d * b.f[1] - b.d * a.f[1]) / det, dz + (b.d * a.f[0] - a.d * b.f[0]) / det], guide: [a.n, b.n], punto: null };
+  };
+  // Stesse misure o stesso spostamento in alto per tutti: o riescono tutti o non cambia nulla (lo garantisce la cronologia).
+  const gruppo = (p, ids, { larghezza, altezza, su = 0 }) => {
+    const s = conGemelle(p, ids).map(id => L.trova(p, id)).filter(k => k && k.tipo !== 'pavimento'), di = new Set(s.map(k => k.id));
+    if (!s.length) throw new Error('Il pavimento si corregge da solo: scegli muri, porte o finestre');
+    if (larghezza !== undefined && s.some(k => k.tipo === 'muro')) throw new Error('La larghezza si può dare insieme solo a porte, finestre e aperture');
+    const storti = altezza === undefined && larghezza === undefined ? [] : s.filter(k => !k.contorno.every(q => Math.abs(Math.abs(q.x) - k.larghezza / 2) < 0.001 && Math.abs(Math.abs(q.y) - k.altezza / 2) < 0.001));
+    if (storti.length) throw new Error(storti.length === 1 ? 'Un elemento scelto ha un contorno irregolare: toglilo dalla selezione' : `${storti.length} elementi scelti hanno un contorno irregolare: toglili dalla selezione`);
+    // Chi sta in un muro scelto si alza già con lui.
+    const fatto = s.map(k => L.correggi(p, k.id, { larghezza, altezza, su: di.has(k.genitoreID) ? 0 : su })).some(Boolean); if (larghezza !== undefined) rientra(p, s); return fatto;
+  };
+  // Un'apertura allargata non esce dal suo muro: scorre quanto basta, o non ci sta.
+  const rientra = (p, varchi) => {
+    const passi = varchi.map(s => {
+      const u = [s.trasformata[0], s.trasformata[2]]; let da = -Infinity, a = Infinity;
+      for (const m of muriDi(p, s)) { const t = estremi(m).map(q => (q[0] - s.trasformata[12]) * u[0] + (q[1] - s.trasformata[14]) * u[1]).sort((x, y) => x - y); da = Math.max(da, t[0] + s.larghezza / 2); a = Math.min(a, t[1] - s.larghezza / 2); }
+      if (da > a + 0.001) throw new Error('Un elemento scelto non sta nel suo muro con questa larghezza');
+      return [s, u, Math.max(da, Math.min(a, 0))];
+    });
+    for (const [s, u, k] of passi) if (Math.abs(k) > 0.001) { s.trasformata[12] += u[0] * k; s.trasformata[14] += u[1] * k; s.provenienza = 'dichiarato'; }
+  };
+  // Il pannello di un solo elemento: ciò che è comune a due ambienti cambia in entrambi. Ai pezzi di un muro diviso a T si danno solo altezza e quota.
+  const correggi = (p, id, v) => {
+    const s = L.trova(p, id); if (!s) throw new Error('Superficie inesistente');
+    const altri = conGemelle(p, [id]).filter(k => k !== id).map(k => { const t = L.trova(p, k), verso = Math.sign(s.trasformata[0] * t.trasformata[0] + s.trasformata[2] * t.trasformata[2]); return [k, uguali(s, t) ? { ...v, lungo: (v.lungo ?? 0) * verso } : { altezza: v.altezza, su: v.su }]; });
+    return [[id, v], ...altri].map(([k, x]) => L.correggi(p, k, x)).some(Boolean);
+  };
+  // Una linea tracciata a mano quasi parallela o perpendicolare a un muro lo diventa del tutto.
+  const raddrizza = (p, piano, a, b) => {
+    const l = lungo(a, b), g = Math.atan2(b[1] - a[1], b[0] - a[0]), q = Math.PI / 2; let meglio = null;
+    for (const s of piani(p).find(f => f.id === piano)?.stanze.flatMap(s => s.superfici) ?? []) if (s.tipo === 'muro') {
+      const d = Math.atan2(s.trasformata[2], s.trasformata[0]) - g, r = d - Math.round(d / q) * q; if (Math.abs(r) < Math.PI / 30 && (!meglio || Math.abs(r) < Math.abs(meglio))) meglio = r;
+    }
+    return meglio == null ? b : [a[0] + Math.cos(g + meglio) * l, a[1] + Math.sin(g + meglio) * l];
+  };
+  const simili = (p, id, dove) => {
+    const s = L.trova(p, id); if (!s) return []; const di = dove === 'stanza' ? [stanzaDi(p, id)] : pianoDi(p, id).stanze;
+    return di.flatMap(r => r.superfici).filter(k => k.tipo === s.tipo).map(k => k.id);
+  };
+
+  const m = v => v.toFixed(2).replace('.', ',') + ' m', NOMI = { muro: 'Muro', porta: 'Porta', finestra: 'Finestra', apertura: 'Apertura', pavimento: 'Pavimento' };
+  // Che cosa cambia passando da `prima` a `dopo`, in parole.
+  const differenze = (prima, dopo) => {
+    const r = [], vecchie = new Map(L.stanze(prima).map(s => [s.id, s])), k = v => v?.toFixed(3);
+    if (prima.nome !== dopo.nome) r.push({ testo: `Rilievo: da "${prima.nome}" a "${dopo.nome}"` });
+    for (const st of L.stanze(dopo)) {
+      const v = vecchie.get(st.id); if (!v) { r.push({ testo: `${st.nome}: stanza nuova` }); continue; }
+      if (v.nome !== st.nome) r.push({ testo: `Stanza: da "${v.nome}" a "${st.nome}"` });
+      const sue = new Map(v.superfici.map(s => [s.id, s]));
+      for (const s of st.superfici) {
+        const o = sue.get(s.id), c = []; if (!o) continue;
+        for (const [n, nome] of [['larghezza', 'larghezza'], ['altezza', s.tipo === 'pavimento' ? 'profondità' : 'altezza']]) {
+          if (k(o[n]) !== k(s[n])) c.push(`${nome} da ${m(o[n])} a ${m(s[n])}`);
+          else if (k(o.aMano?.[n]) !== k(s.aMano?.[n])) c.push(`${nome} ${m(s[n])}: ${s.aMano?.[n] ? 'confermata a mano' : 'tolta la misura a mano'}`);
+        }
+        const d = [12, 13, 14].map(i => s.trasformata[i] - o.trasformata[i]), piano = Math.hypot(d[0], d[2]), base = d[1] - (s.tipo === 'pavimento' ? 0 : (s.altezza - o.altezza) / 2);
+        if (piano >= 0.005) c.push(`spostamento di ${Math.round(piano * 100)} cm`); if (Math.abs(base) >= 0.005) c.push(`${base > 0 ? 'alzamento' : 'abbassamento'} di ${Math.round(Math.abs(base) * 100)} cm`);
+        if (c.length) r.push({ id: s.id, testo: `${NOMI[s.tipo]} di ${st.nome}: ${c.join(', ')}` });
+      }
+    }
+    const note = new Map(prima.note.map(n => [n.id, n]));
+    for (const n of dopo.note) { const o = note.get(n.id); if (!o) r.push({ testo: `Nota nuova: ${n.testo}` }); else if (o.testo !== n.testo) r.push({ testo: `Nota: da "${o.testo}" a "${n.testo}"` }); }
+    for (const n of prima.note) if (!dopo.note.some(k => k.id === n.id)) r.push({ testo: `Nota che manca: ${n.testo}` });
+    return r;
+  };
+  // Torna a una versione senza perdere le note scritte dopo. La revisione resta quella del file: serve all'app per accorgersi dei conflitti.
+  const riprendi = (versione, oggi) => {
+    const r = L.conNordDi(versione, oggi), ha = new Set(r.note.map(n => n.id));
+    Object.assign(r, { id: oggi.id, versione: oggi.versione, revisione: oggi.revisione }); r.note.push(...structuredClone(oggi.note.filter(n => !ha.has(n.id)))); return r;
+  };
+  return { correggi, raddrizza, sposta, calamita, gruppo, simili, conGemelle, differenze, riprendi };
+})(typeof module === 'undefined' ? Logica : require('./logica.js'));
+if (typeof module !== 'undefined') module.exports = Editor;
+</script><script>// Dalla pianta al modello 3D: logica pura, senza DOM. I muri sono superfici senza spessore: ciò che non è misurato non si inventa.
+const Solido = (() => {
+  const applica = (m, x, y, z) => [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]];
+  const inversa = (m, [x, y, z]) => { const d = [x - m[12], y - m[13], z - m[14]]; return [0, 4, 8].map(i => m[i] * d[0] + m[i + 1] * d[1] + m[i + 2] * d[2]); };
+  const bordo = s => { const w = s.larghezza / 2, h = s.altezza / 2; return s.contorno?.length >= 3 ? s.contorno.map(p => [p.x, p.y]) : [[-w, -h], [w, -h], [w, h], [-w, h]]; };
+
+  // Un poligono meno dei rettangoli, in trapezi: strisce verticali fra tutti gli angoli e gli incroci.
+  const trapezi = (p, buchi) => {
+    const lati = p.map((a, i) => [a, p[(i + 1) % p.length]]).filter(([a, b]) => Math.abs(a[0] - b[0]) > 1e-9);
+    const y = ([a, b], x) => a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
+    const xs = [...p.map(a => a[0]), ...buchi.flatMap(b => [b.x0, b.x1])];
+    for (const [a, b] of lati) for (const h of buchi.flatMap(b => [b.y0, b.y1])) if ((a[1] - h) * (b[1] - h) < 0) xs.push(a[0] + (b[0] - a[0]) * (h - a[1]) / (b[1] - a[1]));
+    const da = Math.min(...p.map(a => a[0])), fino = Math.max(...p.map(a => a[0]));
+    const tagli = [...new Set(xs.filter(x => x >= da && x <= fino))].sort((a, b) => a - b), r = [];
+    for (let i = 0; i + 1 < tagli.length; i++) {
+      const u = tagli[i], v = tagli[i + 1], m = (u + v) / 2; if (v - u < 1e-6) continue;
+      const qui = lati.filter(([a, b]) => (a[0] - m) * (b[0] - m) < 0).sort((a, b) => y(a, m) - y(b, m));
+      for (let k = 0; k + 1 < qui.length; k += 2) {
+        // Dal basso verso l'alto, saltando i buchi che attraversano la striscia.
+        let sotto = [y(qui[k], u), y(qui[k], v)]; const tetto = [y(qui[k + 1], u), y(qui[k + 1], v)], media = c => (c[0] + c[1]) / 2;
+        for (const b of buchi.filter(b => b.x0 < m && b.x1 > m).sort((a, b) => a.y0 - b.y0)) {
+          if (b.y1 <= media(sotto) || b.y0 >= media(tetto)) continue;
+          if (b.y0 > media(sotto) + 1e-6) r.push([[u, sotto[0]], [v, sotto[1]], [v, b.y0], [u, b.y0]]);
+          sotto = [b.y1, b.y1];
+        }
+        if (media(tetto) > media(sotto) + 1e-6) r.push([[u, sotto[0]], [v, sotto[1]], [v, tetto[1]], [u, tetto[0]]]);
+      }
+    }
+    return r;
+  };
+  const triangoli = q => [[q[0], q[1], q[2]], [q[0], q[2], q[3]]].filter(([a, b, c]) => { const u = b.map((v, i) => v - a[i]), w = c.map((v, i) => v - a[i]); return Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]) > 1e-9; });
+  const giro = p => p.map((a, i) => [a, p[(i + 1) % p.length]]);
+
+  const dentro = (p, x, z) => { let r = false; for (const [a, b] of giro(p)) if ((a[2] > z) !== (b[2] > z) && x < (b[0] - a[0]) * (z - a[2]) / (b[2] - a[2]) + a[0]) r = !r; return r; };
+  // Da che parte di un muro sta la sua stanza. Null se non si sa.
+  const interno = (s, pavimenti) => {
+    if (s.tipo === 'pavimento') return null; const t = s.trasformata, lati = [1, -1].filter(l => { const [x, , z] = applica(t, 0, 0, l * 0.3); return pavimenti.some(p => dentro(p, x, z)); });
+    return lati.length === 1 ? [t[8] * lati[0], t[9] * lati[0], t[10] * lati[0]] : null;
+  };
+
+  const buchi = (muro, aperture) => aperture.flatMap(a => {
+    const q = bordo(a).map(([x, y]) => inversa(muro.trasformata, applica(a.trasformata, x, y, 0)));
+    // Appartiene a questo muro se lo dice la scansione o, se non dice nulla, se gli sta addosso.
+    if (a.genitoreID ? a.genitoreID !== muro.id : q.some(p => Math.abs(p[2]) > 0.2)) return [];
+    const x = q.map(p => p[0]), y = q.map(p => p[1]); return [{ x0: Math.min(...x), x1: Math.max(...x), y0: Math.min(...y), y1: Math.max(...y) }];
+  });
+
+  const scatola = (t, d) => {
+    const v = [0, 1, 2, 3, 4, 5, 6, 7].map(i => applica(t, d.x * ((i & 1) - 0.5), d.y * ((i >> 1 & 1) - 0.5), d.z * ((i >> 2 & 1) - 0.5)));
+    const f = [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]].map(q => q.map(i => v[i]));
+    return { triangoli: f.flatMap(triangoli), linee: [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]].map(e => e.map(i => v[i])) };
+  };
+
+  // Gradini fra i due capi segnati: schematici, solo se si conoscono posizione e dislivello.
+  const gradini = s => {
+    const a = s.partenza, b = s.arrivo; if (!a || !b) return null;
+    const medio = c => [(c.a.x + c.b.x) / 2, (c.a.z + c.b.z) / 2], y0 = (a.a.y + a.b.y) / 2, h = (b.a.y + b.b.y) / 2 - y0;
+    const p = [medio(a), ...a.giri.map(q => [q.x, q.z]), ...b.giri.map(q => [q.x, q.z]).reverse(), medio(b)];
+    const l = p.slice(1).map((q, i) => Math.hypot(q[0] - p[i][0], q[1] - p[i][1])), tot = l.reduce((x, y) => x + y, 0);
+    if (!(h > 0.3) || !(tot > 0.2)) return null;
+    const w = Math.min(Math.hypot(a.b.x - a.a.x, a.b.z - a.a.z), Math.hypot(b.b.x - b.a.x, b.b.z - b.a.z)) / 2, n = Math.min(60, s.gradini || Math.max(2, Math.round(h / 0.17))), r = { triangoli: [], linee: [] };
+    const punto = t => { let i = 0; while (i < l.length - 1 && t > l[i]) t -= l[i++]; const d = l[i] || 1, u = [(p[i + 1][0] - p[i][0]) / d, (p[i + 1][1] - p[i][1]) / d]; return { c: [p[i][0] + u[0] * t, p[i][1] + u[1] * t], u }; };
+    for (let k = 0; k < n; k++) {
+      const da = punto(tot * k / n), a = punto(tot * (k + 1) / n), m = punto(tot * (k + 0.5) / n).u, y = y0 + h * (k + 1) / n, sotto = y0 + h * k / n;
+      const v = (c, lato, q) => [c[0] - m[1] * w * lato, q, c[1] + m[0] * w * lato];
+      for (const f of [[v(da.c, 1, y), v(da.c, -1, y), v(a.c, -1, y), v(a.c, 1, y)], [v(da.c, 1, sotto), v(da.c, -1, sotto), v(da.c, -1, y), v(da.c, 1, y)]]) { r.triangoli.push(...triangoli(f)); r.linee.push(...giro(f)); }
+    }
+    return r;
+  };
+
+  // I pezzi del modello, ciascuno con il suo identificatore. `piani`: identificatori da comprendere.
+  const pezzi = (p, piani, { oggetti = true } = {}) => {
+    const r = [];
+    for (const f of p.edifici.flatMap(e => e.piani)) if (!piani || piani.includes(f.id)) for (const st of f.stanze) {
+      const aperture = st.superfici.filter(s => ['porta', 'finestra', 'apertura'].includes(s.tipo));
+      const pavimenti = st.superfici.filter(s => s.tipo === 'pavimento').map(s => bordo(s).map(([x, y]) => applica(s.trasformata, x, y, 0)));
+      for (const s of st.superfici) {
+        if (s.tipo === 'apertura') continue; // È un vuoto: si vede perché manca il muro.
+        const b = s.tipo === 'muro' ? buchi(s, aperture) : [], su = ([x, y]) => applica(s.trasformata, x, y, 0);
+        const linee = giro(bordo(s)).map(l => l.map(su));
+        for (const h of b) linee.push(...giro([[h.x0, h.y0], [h.x1, h.y0], [h.x1, h.y1], [h.x0, h.y1]]).map(l => l.map(su)));
+        const t = trapezi(bordo(s), b).flatMap(q => triangoli(q.map(su)));
+        if (t.length) r.push({ id: s.id, tipo: s.tipo, ruolo: s.ruolo, nome: s.tipo, stanza: st.nome, stanzaID: st.id, piano: f.nome, pianoID: f.id, sorgente: s, interno: interno(s, pavimenti), triangoli: t, linee });
+      }
+      if (oggetti) for (const o of st.oggetti) r.push({ id: o.id, tipo: 'oggetto', nome: o.categoria, stanza: st.nome, stanzaID: st.id, piano: f.nome, pianoID: f.id, sorgente: o, ...scatola(o.trasformata, o.dimensioni) });
+    }
+    for (const s of p.scale ?? []) if (!piani || piani.includes(s.bassoID)) { const g = gradini(s); if (g) r.push({ id: s.id, tipo: 'scala', nome: 'scala schematica', stanza: '', piano: 'Scale', pianoID: null, sorgente: s, ...g }); }
+    return r;
+  };
+
+  const COLORI = { pavimento: [0.78, 0.76, 0.72, 1], muro: [0.93, 0.93, 0.91, 1], porta: [0.78, 0.48, 0.12, 0.75], finestra: [0.18, 0.56, 0.82, 0.35], oggetto: [0.62, 0.68, 0.66, 1], scala: [0.54, 0.29, 0.74, 1] };
+  const limiti = v => { const r = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]]; for (const p of v) for (let i = 0; i < 3; i++) { r[0][i] = Math.min(r[0][i], p[i]); r[1][i] = Math.max(r[1][i], p[i]); } return r; };
+
+  // glTF binario: metri, Y in alto. Un nodo per piano, stanza e pezzo; nei dati aggiuntivi misure e provenienza.
+  const glb = (p, v) => {
+    const tipi = Object.keys(COLORI), nodi = [], reti = [], accessi = [], viste = [], dati = []; let n = 0;
+    const cima = [], indice = new Map();
+    const nodo = (chiave, nome, padre) => { if (!indice.has(chiave)) { indice.set(chiave, nodi.push({ name: nome, children: [] }) - 1); (padre == null ? cima : nodi[padre].children).push(indice.get(chiave)); } return indice.get(chiave); };
+    for (const k of v) {
+      const f = new Float32Array(k.triangoli.flat(2)), punti = Array.from({ length: f.length / 3 }, (_, i) => [f[i * 3], f[i * 3 + 1], f[i * 3 + 2]]), [min, max] = limiti(punti), s = k.sorgente;
+      viste.push({ buffer: 0, byteOffset: n, byteLength: f.byteLength, target: 34962 }); dati.push(f); n += f.byteLength;
+      accessi.push({ bufferView: viste.length - 1, componentType: 5126, count: punti.length, type: 'VEC3', min, max });
+      reti.push({ name: k.nome, primitives: [{ attributes: { POSITION: accessi.length - 1 }, material: tipi.indexOf(k.tipo) }] });
+      const piano = nodo(k.pianoID ?? 'scale', k.piano), padre = k.stanzaID ? nodo(k.stanzaID, k.stanza, piano) : piano;
+      const extras = Object.fromEntries(Object.entries({ id: k.id, tipo: k.tipo, ruolo: k.ruolo, provenienza: s.provenienza, affidabilita: s.affidabilita, larghezza: s.larghezza, altezza: s.altezza, misuraAMano: s.aMano ? true : undefined, schematica: k.tipo === 'scala' ? true : undefined }).filter(([, x]) => x !== undefined));
+      nodi[padre].children.push(nodi.push({ name: k.nome, mesh: reti.length - 1, extras }) - 1);
+    }
+    if (!v.length) throw new Error('Non c\'è nulla da esportare');
+    const g = { asset: { version: '2.0', generator: 'Pianta', extras: { unita: 'metri', avviso: (p.dimostrativa ? 'Dati dimostrativi, non misurati. ' : '') + 'Muri senza spessore. Rilievo indicativo, non catastale.' } }, scene: 0, scenes: [{ name: p.nome, nodes: cima }], nodes: nodi,
+      meshes: reti, accessors: accessi, bufferViews: viste, buffers: [{ byteLength: n }],
+      materials: tipi.map(t => ({ name: t, doubleSided: true, pbrMetallicRoughness: { baseColorFactor: COLORI[t], metallicFactor: 0, roughnessFactor: 0.9 }, ...(COLORI[t][3] < 1 ? { alphaMode: 'BLEND' } : {}) })) };
+    let j = new TextEncoder().encode(JSON.stringify(g)); if (j.length % 4) { const q = new Uint8Array(Math.ceil(j.length / 4) * 4).fill(32); q.set(j); j = q; }
+    const file = new ArrayBuffer(12 + 8 + j.length + 8 + n), w = new DataView(file), b = new Uint8Array(file);
+    [0x46546C67, 2, file.byteLength, j.length, 0x4E4F534A].forEach((x, i) => w.setUint32(i * 4, x, true)); b.set(j, 20);
+    let o = 20 + j.length; w.setUint32(o, n, true); w.setUint32(o + 4, 0x004E4942, true); o += 8;
+    for (const f of dati) { b.set(new Uint8Array(f.buffer), o); o += f.byteLength; }
+    return file;
+  };
+
+  const obj = (p, v) => {
+    if (!v.length) throw new Error('Non c\'è nulla da esportare');
+    // Un nome non può andare a capo: diventerebbe un comando.
+    const pulito = s => String(s).replace(/[\s\p{C}#]+/gu, '_') || '_', r = [`# Pianta - ${pulito(p.nome)}${p.dimostrativa ? ' - DATI DIMOSTRATIVI' : ''}`, '# Metri, Y in alto. Muri senza spessore. Rilievo indicativo, non catastale.']; let n = 1;
+    v.forEach((k, i) => {
+      r.push(`o ${pulito([k.piano, k.stanza, k.nome, i + 1].filter(Boolean).join('_'))}`);
+      for (const t of k.triangoli) for (const q of t) r.push('v ' + q.map(c => +c.toFixed(5)).join(' '));
+      for (const _ of k.triangoli) { r.push(`f ${n} ${n + 1} ${n + 2}`); n += 3; }
+    });
+    return r.join('\n') + '\n';
+  };
+
+  // Il primo pezzo colpito da un raggio, sotto l'altezza di taglio. Con `aperto` i muri visti da fuori non contano.
+  const colpito = (v, o, d, taglio = Infinity, aperto = false) => {
+    let r = null, vicino = Infinity;
+    const x = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], s = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], m = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    for (const k of v) if (!aperto || !k.interno || s(k.interno, d) <= 0) for (const [a, b, c] of k.triangoli) {
+      const e = m(b, a), f = m(c, a), h = x(d, f), q = s(e, h); if (Math.abs(q) < 1e-12) continue;
+      const w = m(o, a), u = s(w, h) / q, z = x(w, e), t = s(d, z) / q; if (u < 0 || t < 0 || u + t > 1) continue;
+      const l = s(f, z) / q; if (l > 0.01 && l < vicino && o[1] + d[1] * l <= taglio) { vicino = l; r = k; }
+    }
+    return r;
+  };
+  return { pezzi, trapezi, glb, obj, colpito, limiti, COLORI };
+})();
+if (typeof module !== 'undefined') module.exports = Solido;
+</script><script>// Dal modello 3D ai file per stampa 3D, nuvole di punti e BIM: logica pura, senza DOM. Z in alto. La posizione geografica non compare mai (R19).
+const Formati = (() => {
+  // Nel browser Logica e Solido sono già globali.
+  const L = typeof module !== 'undefined' ? require('./logica.js') : Logica, S = typeof module !== 'undefined' ? require('./solido.js') : Solido;
+  const AVVISO = 'Muri senza spessore: la scansione non lo misura. Scale schematiche. Rilievo indicativo, non catastale.', DEMO = 'DATI DIMOSTRATIVI, non misurati. ';
+  const avviso = p => (p.dimostrativa ? DEMO : '') + AVVISO;
+  const su = ([x, y, z]) => [x, -z, y];
+  const normale = ([a, b, c]) => { const u = b.map((x, i) => x - a[i]), w = c.map((x, i) => x - a[i]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n) || 1; return n.map(x => x / l); };
+  const punto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], gira = ([a, b, c]) => [a, c, b];
+  // Facce dritte: oggetti verso fuori, pavimenti e gradini verso l'alto, il resto verso la stanza se si sa da che parte sta.
+  const orientati = k => {
+    const t = k.triangoli; if (!t.length) return t;
+    if (k.tipo === 'oggetto') { const c = k.sorgente.trasformata.slice(12, 15); return t.map(f => punto(normale(f), f[0].map((x, i) => x - c[i])) < 0 ? gira(f) : f); }
+    const verso = k.tipo === 'pavimento' || k.tipo === 'scala' ? [0, 1, 0] : k.interno;
+    return verso && t.reduce((s, f) => s + punto(normale(f), verso), 0) < 0 ? t.map(gira) : t;
+  };
+  // Pezzi pronti: Z in alto, facce orientate. Un punto non valido si dichiara qui, non nel programma che apre il file.
+  const pronti = v => {
+    if (!v.some(k => k.triangoli.length)) throw new Error('Non c\'è nulla da esportare');
+    const r = v.map(k => ({ k, t: orientati(k).map(f => f.map(su)) }));
+    if (r.some(({ t }) => t.some(f => f.some(q => !q.every(Number.isFinite))))) throw new Error('Il rilievo contiene coordinate non valide');
+    return r;
+  };
+  // Vertici in comune fra i triangoli dello stesso pezzo, al millesimo di millimetro.
+  const rete = t => {
+    const punti = [], visti = new Map(), facce = t.map(f => f.map(q => { const c = q.map(x => Math.round(x * 1e6)).join(); if (!visti.has(c)) visti.set(c, punti.push(q) - 1); return visti.get(c); }));
+    return { punti, facce };
+  };
+
+  // STL binario in millimetri. Il formato non dichiara l'unità: lo dice l'intestazione.
+  const stl = (p, v) => {
+    const t = pronti(v).flatMap(x => x.t), file = new ArrayBuffer(84 + 50 * t.length), w = new DataView(file);
+    const testa = `Pianta. ${p.dimostrativa ? 'DATI DIMOSTRATIVI. ' : ''}Unita: mm, Z in alto. Muri senza spessore.`.padEnd(80);
+    for (let i = 0; i < 80; i++) w.setUint8(i, testa.charCodeAt(i));
+    w.setUint32(80, t.length, true);
+    t.forEach((f, i) => [normale(f), ...f.map(q => q.map(x => x * 1000))].flat().forEach((x, j) => w.setFloat32(84 + i * 50 + j * 4, x, true)));
+    return file;
+  };
+
+  // PLY binario in metri, con i colori del modello 3D sui vertici.
+  const ply = (p, v) => {
+    const r = pronti(v).map(({ k, t }) => ({ c: S.COLORI[k.tipo].map(x => Math.round(x * 255)), ...rete(t) })), nv = r.reduce((s, x) => s + x.punti.length, 0), nf = r.reduce((s, x) => s + x.facce.length, 0);
+    // L'intestazione è solo ASCII e finisce con una parola che un nome non deve contenere.
+    const pulito = s => String(s ?? '').normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[\s\p{C}]+/gu, ' ').replace(/[^\x20-\x7e]/gu, '?').replace(/end_header/gi, 'end header').trim();
+    const testa = new TextEncoder().encode(['ply', 'format binary_little_endian 1.0', `comment Pianta - ${pulito(p.nome)}`, ...(p.dimostrativa ? ['comment DATI DIMOSTRATIVI, non misurati'] : []), 'comment Metri, Z in alto', `comment ${pulito(AVVISO)}`,
+      `element vertex ${nv}`, ...['x', 'y', 'z'].map(x => `property float ${x}`), ...['red', 'green', 'blue', 'alpha'].map(x => `property uchar ${x}`), `element face ${nf}`, 'property list uchar int vertex_indices', 'end_header', ''].join('\n'));
+    const file = new ArrayBuffer(testa.length + nv * 16 + nf * 13), w = new DataView(file); new Uint8Array(file).set(testa); let o = testa.length, n = 0;
+    for (const { c, punti } of r) for (const q of punti) { q.forEach((x, i) => w.setFloat32(o + i * 4, x, true)); c.forEach((x, i) => w.setUint8(o + 12 + i, x)); o += 16; }
+    for (const { punti, facce } of r) { for (const f of facce) { w.setUint8(o, 3); f.forEach((x, i) => w.setInt32(o + 1 + i * 4, n + x, true)); o += 13; } n += punti.length; }
+    return file;
+  };
+
+  // GlobalId dell'IFC: 128 bit in 22 cifre, base 64 con un alfabeto proprio.
+  const CIFRE = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';
+  const comprimi = esa => { let n = BigInt('0x' + esa), r = ''; for (let i = 0; i < 22; i++) { r = CIFRE[Number(n & 63n)] + r; n >>= 6n; } return r; };
+  const standard = id => { const e = String(id ?? '').replaceAll('-', ''); return /^[0-9a-f]{32}$/i.test(e) ? comprimi(e) : null; };
+  // Quattro impronte da 32 bit: non serve segretezza, solo lo stesso risultato ogni volta.
+  const impronta = s => comprimi([0x9E3779B9, 0x243F6A88, 0xB7E15162, 0x6A09E667].map(h => {
+    for (let i = 0; i < s.length; i++) { h = Math.imul(h ^ s.charCodeAt(i), 0x5BD1E995); h ^= h >>> 15; }
+    h = Math.imul(h ^ (h >>> 16), 0x85EBCA6B); h = Math.imul(h ^ (h >>> 13), 0xC2B2AE35); return ((h ^ (h >>> 16)) >>> 0).toString(16).padStart(8, '0');
+  }).join(''));
+  // Guarda tutta la proprietà e non solo ciò che si esporta: così un elemento conserva il suo GlobalId anche esportando un piano solo.
+  const anagrafe = p => {
+    const tutti = [['', p.id]], usati = new Set(), noti = new Map(), chiave = (dove, id) => JSON.stringify([dove, id]);
+    for (const e of p.edifici) { tutti.push(['edificio', e.id]); for (const f of e.piani) { tutti.push(['piano', f.id]); for (const st of f.stanze) { tutti.push([f.id, st.id]); for (const s of [...st.superfici, ...st.oggetti]) tutti.push([f.id + '/' + st.id, s.id]); } } }
+    for (const s of p.scale ?? []) tutti.push(['scala', s.id]);
+    const nuovo = seme => { let g, i = 0; do g = impronta(seme + (i++ || '')); while (usati.has(g)); usati.add(g); return g; }, doppi = [];
+    for (const [dove, id] of tutti) { const g = standard(id), c = chiave(dove, id); if (noti.has(c)) continue; if (g && !usati.has(g)) { usati.add(g); noti.set(c, g); } else { noti.set(c, null); doppi.push(c); } }
+    for (const c of doppi) noti.set(c, nuovo(c));
+    // Ogni GlobalId si consegna una volta sola.
+    return { nuovo, di: (dove, id) => { const c = chiave(dove, id), g = noti.get(c); if (!g) return nuovo(c); noti.delete(c); return g; } };
+  };
+
+  // Valori STEP. I testi sono solo ASCII: il resto diventa \X2\ o, fuori dal BMP, \X4\.
+  const testo = (s, max = Infinity) => "'" + Array.from(String(s ?? '').replace(/\p{Cs}/gu, '\ufffd').replace(/[\p{Cc}\u2028\u2029]+/gu, ' ').trim()).slice(0, max).join('').replace(/[^\x20-\x7e]+|['\\]/gu, m => {
+    if (m === "'" || m === '\\') return m + m;
+    return m.replace(/[\u{10000}-\u{10ffff}]+|[^\u{10000}-\u{10ffff}]+/gu, q => { const alto = q.codePointAt(0) > 0xffff; return (alto ? '\\X4\\' : '\\X2\\') + Array.from(q, c => c.codePointAt(0).toString(16).toUpperCase().padStart(alto ? 8 : 4, '0')).join('') + '\\X0\\'; });
+  }) + "'";
+  const nome = s => testo(s, 255), num = x => { const r = x.toFixed(6).replace(/0+$/, ''); return /^-0?0\.$/.test(r) ? '0.' : r; };
+  const lista = a => `(${a.join()})`, misura = x => Number.isFinite(x) && x > 0 ? num(x) : '$';
+  const ARREDI = { letto: 'BED', tavolo: 'TABLE', divano: 'SOFA', sedia: 'CHAIR', 'mobile contenitore': 'NOTDEFINED' };
+  const fonte = (k, m) => {
+    const s = k.sorgente; if (k.tipo === 'scala') return 'non misurata';
+    if (k.tipo === 'oggetto') return s.provenienza === 'osservato' ? 'scansione' : 'non misurata';
+    return s.aMano?.[m] ? 'a mano' : s.scansione?.[m] ? 'scansione' : 'non misurata';
+  };
+
+  // IFC4 in metri. Un piano IFC per ogni piano presente nei pezzi, con le sue stanze; le scale stanno nel piano da cui partono.
+  const ifc = (p, v) => {
+    const pezzi = pronti(v), righe = [], ids = anagrafe(p), e = (tipo, ...a) => { righe.push(`#${righe.length + 1}=${tipo}(${a.join()});`); return '#' + righe.length; }, q = testo;
+    const assi = (x, y, z) => e('IFCAXIS2PLACEMENT3D', e('IFCCARTESIANPOINT', lista([x, y, z].map(num))), '$', '$'), posto = (sopra, z = 0) => e('IFCLOCALPLACEMENT', sopra, assi(0, 0, z));
+    const contesto = e('IFCGEOMETRICREPRESENTATIONCONTEXT', '$', "'Model'", 3, '1.E-05', assi(0, 0, 0), '$'), corpo = e('IFCGEOMETRICREPRESENTATIONSUBCONTEXT', "'Body'", "'Model'", '*', '*', '*', '*', contesto, '$', '.MODEL_VIEW.', '$');
+    const unita = e('IFCUNITASSIGNMENT', lista([['LENGTHUNIT', 'METRE'], ['AREAUNIT', 'SQUARE_METRE'], ['VOLUMEUNIT', 'CUBIC_METRE'], ['PLANEANGLEUNIT', 'RADIAN']].map(([a, b]) => e('IFCSIUNIT', '*', `.${a}.`, '$', `.${b}.`))));
+    const gProgetto = ids.di('', p.id), g = s => `'${ids.nuovo(gProgetto + '|' + s)}'`;
+    const progetto = e('IFCPROJECT', `'${gProgetto}'`, '$', nome(p.nome), q(avviso(p)), '$', '$', '$', lista([contesto]), unita);
+    const aggrega = (chi, sopra, sotto) => { if (sotto.length) e('IFCRELAGGREGATES', g('parti|' + chi), '$', '$', '$', sopra, lista(sotto)); };
+    const contiene = (chi, dove, che) => { if (che.length) e('IFCRELCONTAINEDINSPATIALSTRUCTURE', g('contiene|' + chi), '$', '$', '$', lista(che), dove); };
+    const pSito = posto('$'), sito = e('IFCSITE', g('sito'), '$', "'Sito'", q('Posizione geografica non indicata.'), '$', pSito, '$', '$', '.ELEMENT.', '$', '$', '$', '$', '$'); aggrega('progetto', progetto, [sito]);
+
+    const colori = new Map(), colore = tipo => {
+      if (!colori.has(tipo)) { const [r, v, b, a] = S.COLORI[tipo]; colori.set(tipo, e('IFCSURFACESTYLE', nome(tipo), '.BOTH.', lista([e('IFCSURFACESTYLESHADING', e('IFCCOLOURRGB', '$', ...[r, v, b].map(num)), num(1 - a))]))); }
+      return colori.get(tipo);
+    };
+    const forma = ({ k, t }, quota) => {
+      const { punti, facce } = rete(t.map(f => f.map(([x, y, z]) => [x, y, z - quota]))), buone = facce.filter(([a, b, c]) => a !== b && b !== c && a !== c); if (!buone.length) return '$';
+      // Solo la scatola intera di un oggetto racchiude un volume: il resto sono superfici.
+      const chiusa = k.tipo === 'oggetto' && buone.length === 12 && punti.length === 8;
+      const s = e('IFCTRIANGULATEDFACESET', e('IFCCARTESIANPOINTLIST3D', lista(punti.map(x => lista(x.map(num))))), '$', chiusa ? '.T.' : '.F.', lista(buone.map(f => lista(f.map(i => i + 1)))), '$');
+      e('IFCSTYLEDITEM', s, lista([colore(k.tipo)]), '$');
+      return e('IFCPRODUCTDEFINITIONSHAPE', '$', '$', lista([e('IFCSHAPEREPRESENTATION', corpo, "'Body'", "'Tessellation'", lista([s]))]));
+    };
+    const elemento = (x, sopra, quota) => {
+      const { k } = x, s = k.sorgente, gid = ids.di(k.tipo === 'scala' ? 'scala' : k.pianoID + '/' + k.stanzaID, k.id), scala = k.tipo === 'scala';
+      const comune = [`'${gid}'`, '$', nome(k.nome + (k.stanza ? ' - ' + k.stanza : '')), scala ? q('Scala schematica: gradini disegnati fra i due capi segnati, non rilevati.') : '$', nome(k.nome), posto(sopra), forma(x, quota), nome(k.id)];
+      const fatto = {
+        muro: () => e('IFCWALL', ...comune, '.NOTDEFINED.'), pavimento: () => e('IFCSLAB', ...comune, '.FLOOR.'), scala: () => e('IFCSTAIR', ...comune, '.NOTDEFINED.'),
+        porta: () => e('IFCDOOR', ...comune, misura(s.altezza), misura(s.larghezza), '.DOOR.', '.NOTDEFINED.', '$'), finestra: () => e('IFCWINDOW', ...comune, misura(s.altezza), misura(s.larghezza), '.WINDOW.', '.NOTDEFINED.', '$'),
+        oggetto: () => Object.hasOwn(ARREDI, k.nome) ? e('IFCFURNITURE', ...comune, `.${ARREDI[k.nome]}.`) : e('IFCBUILDINGELEMENTPROXY', ...comune, '.NOTDEFINED.'),
+      }[k.tipo]();
+      const dati = { provenienza: s.provenienza, affidabilita: s.affidabilita, fonteLarghezza: fonte(k, 'larghezza'), fonteAltezza: fonte(k, 'altezza'), stanza: k.stanza, ruolo: k.ruolo, schematica: scala || null, dimostrativo: p.dimostrativa || null };
+      const voci = Object.entries(dati).filter(([, x]) => x != null && x !== '').map(([n, x]) => e('IFCPROPERTYSINGLEVALUE', `'${n}'`, '$', x === true ? 'IFCBOOLEAN(.T.)' : `IFCLABEL(${nome(x)})`, '$'));
+      e('IFCRELDEFINESBYPROPERTIES', g('ha|' + gid), '$', '$', '$', lista([fatto]), e('IFCPROPERTYSET', g('dati|' + gid), '$', "'Pianta_Rilievo'", '$', lista(voci)));
+      return fatto;
+    };
+
+    // Una scala di cui non si conosce il piano di partenza va nel primo presente.
+    const piani = p.edifici.flatMap(d => d.piani), presenti = new Set(pezzi.map(({ k }) => k.pianoID ?? k.sorgente.bassoID)); if (!piani.some(f => presenti.has(f.id)) && piani.length) presenti.add(piani[0].id);
+    const primo = piani.find(f => presenti.has(f.id))?.id, dove = k => k.pianoID ?? (piani.some(f => f.id === k.sorgente.bassoID) ? k.sorgente.bassoID : primo), edifici = [];
+    for (const [i, d] of p.edifici.entries()) {
+      const suoi = d.piani.filter(f => presenti.has(f.id)); if (!suoi.length) continue;
+      const pEdificio = posto(pSito), gEdificio = ids.di('edificio', d.id), edificio = e('IFCBUILDING', `'${gEdificio}'`, '$', nome(d.nome || `Edificio ${i + 1}`), '$', '$', pEdificio, '$', '$', '.ELEMENT.', '$', '$', '$'), fatti = []; edifici.push(edificio);
+      for (const f of suoi) {
+        const quota = Number.isFinite(f.quota) ? f.quota : 0, pPiano = posto(pEdificio, quota), gPiano = ids.di('piano', f.id), qui = pezzi.filter(({ k }) => dove(k) === f.id), spazi = [], arredi = new Set();
+        const piano = e('IFCBUILDINGSTOREY', `'${gPiano}'`, '$', nome(f.nome), '$', '$', pPiano, '$', nome(f.nome), '.ELEMENT.', num(quota)); fatti.push(piano);
+        for (const st of f.stanze) {
+          const pSpazio = posto(pPiano), gSpazio = ids.di(f.id, st.id), spazio = e('IFCSPACE', `'${gSpazio}'`, '$', nome(st.nome), '$', '$', pSpazio, '$', nome(st.nome), '.ELEMENT.', st.esterna ? '.EXTERNAL.' : '.INTERNAL.', '$'), a = L.areaPavimento(st); spazi.push(spazio);
+          if (a > 0 && v.some(k => k.tipo === 'pavimento' && k.stanzaID === st.id)) e('IFCRELDEFINESBYPROPERTIES', g('ha|' + gSpazio), '$', '$', '$', lista([spazio]), e('IFCELEMENTQUANTITY', g('misure|' + gSpazio), '$', "'Qto_SpaceBaseQuantities'", '$', q('Area in pianta dei pavimenti rilevati'), lista([e('IFCQUANTITYAREA', "'GrossFloorArea'", '$', '$', num(a), '$')])));
+          const suoi = qui.filter(x => x.k.tipo === 'oggetto' && x.k.stanzaID === st.id && !arredi.has(x)); suoi.forEach(x => arredi.add(x));
+          contiene(gSpazio, spazio, suoi.map(x => elemento(x, pSpazio, quota)));
+        }
+        aggrega(gPiano, piano, spazi); contiene(gPiano, piano, qui.filter(x => !arredi.has(x)).map(x => elemento(x, pPiano, quota)));
+      }
+      aggrega(gEdificio, edificio, fatti);
+    }
+    aggrega('sito', sito, edifici);
+    // La data è quella del rilievo, non di oggi: lo stesso rilievo dà lo stesso file.
+    const data = new Date((Number.isFinite(p.modificata) ? p.modificata : 0) * 1000), ora = (isNaN(data) ? new Date(0) : data).toISOString().slice(0, 19) + '+00:00';
+    return ['ISO-10303-21;', 'HEADER;', `FILE_DESCRIPTION((${[...(p.dimostrativa ? [DEMO.trim()] : []), AVVISO].map(x => q(x)).join()}),'2;1');`, `FILE_NAME(${nome((p.nome || 'Pianta') + '.ifc')},'${ora}',(''),(''),'Pianta','Pianta','');`, "FILE_SCHEMA(('IFC4'));", 'ENDSEC;', 'DATA;', ...righe, 'ENDSEC;', 'END-ISO-10303-21;', ''].join('\n');
+  };
+  return { stl, ply, ifc };
+})();
+if (typeof module !== 'undefined') module.exports = Formati;
+</script><script>// Sezione verticale del modello: logica pura, senza DOM. Riceve i pezzi di Solido.pezzi e restituisce disegni piani, in metri.
+// Muri senza spessore e nessun soffitto: la scansione non li misura. Scale e oggetti restano schematici (gradini calcolati, scatole d'ingombro).
+//
+// La linea A->B vale come retta infinita. Con verso = 1 si guarda a sinistra di chi va da A a B sulla pianta (X a destra, Z in basso):
+// per A->B lungo +X si guarda verso -Z. Con verso = -1 si guarda dall'altra parte, come scambiando A e B.
+// Nel disegno s cresce verso destra di chi guarda e parte da zero nel capo di sinistra (A con verso 1, B con verso -1).
+const Sezione = (() => {
+  const PIANO = 1e-3, LINEA = 1e-4; // Un millimetro: sotto, un pezzo sta sul piano. Un decimo: sotto, due punti coincidono.
+  const lungo = ([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const fra = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+  const giro = p => p.map((a, i) => [a, p[(i + 1) % p.length]]);
+  const minimo = v => v.reduce((a, b) => Math.min(a, b), Infinity), massimo = v => v.reduce((a, b) => Math.max(a, b), -Infinity);
+  const metri = n => n.toFixed(2).replace('.', ',') + ' m';
+  const areaSegnata = p => giro(p).reduce((t, [a, b]) => t + a[0] * b[1] - b[0] * a[1], 0) / 2;
+
+  // Due segmenti allineati che si toccano diventano uno.
+  const unione = (a, b) => {
+    if (lungo(a) < lungo(b)) [a, b] = [b, a];
+    const l = lungo(a), u = [(a[1][0] - a[0][0]) / l, (a[1][1] - a[0][1]) / l], t = p => (p[0] - a[0][0]) * u[0] + (p[1] - a[0][1]) * u[1];
+    if (b.some(p => Math.abs((p[1] - a[0][1]) * u[0] - (p[0] - a[0][0]) * u[1]) > LINEA)) return null;
+    const c = [...b].sort((p, q) => t(p) - t(q)); if (t(c[0]) > l + LINEA || t(c[1]) < -LINEA) return null;
+    return [t(c[0]) < 0 ? c[0] : a[0], t(c[1]) > l ? c[1] : a[1]];
+  };
+  const fondi = segmenti => {
+    const r = [];
+    for (let n of segmenti) {
+      if (lungo(n) < 1e-6) continue;
+      for (let i = 0; i < r.length; i++) { const u = unione(r[i], n); if (u) { r.splice(i, 1); n = u; i = -1; } }
+      r.push(n);
+    }
+    return r.filter(q => lungo(q) > PIANO);
+  };
+
+  // Poligono convesso dalla parte in cui f non è negativa.
+  const ritaglia = (p, f) => giro(p).flatMap(([a, b]) => { const u = f(a), w = f(b); return [...(u >= 0 ? [a] : []), ...(u * w < 0 ? [fra(a, b, u / (u - w))] : [])]; });
+  // Parte di un segmento in cui tutte le funzioni, lineari, sono positive.
+  const tratto = ([a, b], funzioni) => {
+    let da = 0, fino = 1;
+    for (const f of funzioni) { const u = f(a), w = f(b); if (u <= 0 && w <= 0) return null; if (u < 0) da = Math.max(da, u / (u - w)); else if (w < 0) fino = Math.min(fino, u / (u - w)); }
+    return fino > da ? [da, fino] : null;
+  };
+  // Distanza con segno dai lati di un poligono convesso, positiva all'interno.
+  const lati = p => { const g = Math.sign(areaSegnata(p)); return giro(p).filter(l => lungo(l) > 1e-9).map(([a, b]) => { const l = lungo([a, b]); return q => g * ((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0])) / l; }); };
+  // Profondità di una faccia piana in un punto del disegno.
+  const fondo = p => {
+    const n = [0, 0, 0]; for (const [a, b] of giro(p)) for (let i = 0; i < 3; i++) { const j = (i + 1) % 3, k = (i + 2) % 3; n[i] += (a[j] - b[j]) * (a[k] + b[k]); }
+    return q => p[0][2] - (n[0] * (q[0] - p[0][0]) + n[1] * (q[1] - p[0][1])) / n[2];
+  };
+  const scatola = p => [minimo(p.map(q => q[0])), massimo(p.map(q => q[0])), minimo(p.map(q => q[1])), massimo(p.map(q => q[1]))];
+  const separate = (a, b) => a[0] >= b[1] || b[0] >= a[1] || a[2] >= b[3] || b[2] >= a[3];
+  // Una faccia vista di taglio è una linea: non si disegna.
+  const piena = p => { if (p.length < 3) return false; const [a, b, c, d] = scatola(p); return Math.abs(areaSegnata(p)) > LINEA * Math.hypot(b - a, d - c); };
+
+  // I triangoli arrivano a coppie da un quadrilatero: rimessi insieme non mostrano la diagonale.
+  const quadrilateri = t => {
+    const uguali = (a, b) => a.every((x, i) => Math.abs(x - b[i]) < 1e-9), r = [];
+    for (let i = 0; i < t.length; i++) { const a = t[i], b = t[i + 1]; if (b && uguali(a[0], b[0]) && uguali(a[2], b[1])) { r.push([...a, b[2]]); i++; } else r.push(a); }
+    return r;
+  };
+  // Le linee di un pezzo senza le parti coperte dalle sue stesse facce più vicine.
+  const scoperte = (linee, facce) => {
+    const f = facce.map(k => { const z = fondo(k.p); return { b: k.b, f: [...lati(k.p).map(l => q => l(q) - LINEA), q => q[2] - z(q) - PIANO] }; });
+    return linee.flatMap(l => {
+      let r = [[0, 1]]; const b = scatola(l);
+      for (const k of f) { if (b[0] > k.b[1] || b[1] < k.b[0] || b[2] > k.b[3] || b[3] < k.b[2]) continue; const t = tratto(l, k.f); if (t) r = r.flatMap(([x, y]) => [[x, Math.min(y, t[0])], [Math.max(x, t[1]), y]].filter(q => q[1] - q[0] > 1e-9)); }
+      return r.map(([x, y]) => [fra(...l, x), fra(...l, y)]);
+    });
+  };
+
+  // Dal più lontano al più vicino. La sola distanza sbaglia con muri obliqui o lunghi: dove due pezzi si coprono decide chi sta davanti in quel punto.
+  const pittore = v => {
+    v.sort((a, b) => b.distanza - a.distanza);
+    const dopo = v.map(() => []), prima = v.map(() => 0);
+    for (let i = 0; i < v.length; i++) for (let j = i + 1; j < v.length; j++) {
+      if (separate(v[i].b, v[j].b)) continue; let d = 0;
+      for (const f of v[i].f) if (!separate(f.b, v[j].b)) for (const g of v[j].f) {
+        if (separate(f.b, g.b)) continue;
+        let c = f.p; for (const l of g.lati ??= lati(g.p)) { c = ritaglia(c, l); if (c.length < 3) break; }
+        const area = c.length < 3 ? 0 : Math.abs(areaSegnata(c)); if (area < 1e-6) continue;
+        const m = [0, 1].map(k => c.reduce((t, q) => t + q[k], 0) / c.length); d += area * ((f.fondo ??= fondo(f.p))(m) - (g.fondo ??= fondo(g.p))(m));
+      }
+      if (d > 1e-6) { dopo[i].push(j); prima[j]++; } else if (d < -1e-6) { dopo[j].push(i); prima[i]++; }
+    }
+    const r = [], restano = v.map((_, i) => i);
+    while (restano.length) { // Se tre pezzi si coprono in cerchio, si riparte dal più lontano.
+      const k = Math.max(0, restano.findIndex(i => prima[i] <= 0)), [i] = restano.splice(k, 1); r.push(v[i]); for (const j of dopo[i]) prima[j]--;
+    }
+    return r;
+  };
+
+  const incrocio = t => {
+    const r = t.filter(q => q[2] === 0); if (r.length === 3) return [];
+    for (const [a, b] of giro(t)) if (a[2] * b[2] < 0) r.push(fra(a, b, a[2] / (a[2] - b[2])));
+    return r.length === 2 ? [r.map(q => [q[0], q[1]])] : [];
+  };
+
+  // Tratti di pavimento contigui, stanza per stanza. Un gradino separa i tratti; y è la quota media lungo il taglio.
+  const tratti = tagliati => {
+    const per = new Map(); for (const k of tagliati) if (k.tipo === 'pavimento') per.set(k.stanzaID, [...(per.get(k.stanzaID) ?? []), k]);
+    return [...per.values()].flatMap(ks => {
+      const r = [];
+      for (const [a, b] of ks.flatMap(k => k.segmenti).map(q => [...q].sort((a, b) => a[0] - b[0])).sort((a, b) => a[0][0] - b[0][0])) {
+        const u = r.at(-1), l = b[0] - a[0], y = (a[1] + b[1]) / 2;
+        if (u && a[0] <= u.a + 0.01 && Math.abs(a[1] - u.fine) <= 0.02) { u.peso += l; u.somma += l * y; if (b[0] > u.a) { u.a = b[0]; u.fine = b[1]; } }
+        else r.push({ da: a[0], a: b[0], fine: b[1], peso: l, somma: l * y });
+      }
+      return r.filter(t => t.peso > PIANO).map(t => ({ id: ks[0].stanzaID, nome: ks[0].stanza, piano: ks[0].piano, pianoID: ks[0].pianoID, da: t.da, a: t.a, y: t.somma / t.peso }));
+    });
+  };
+  // Zero è il pavimento più basso fra quelli tagliati.
+  const quoteDi = stanze => {
+    const r = []; for (const t of [...stanze].sort((a, b) => a.y - b.y)) { const u = r.at(-1), l = t.a - t.da; if (u && t.y - u.primo <= 0.02) { u.peso += l; u.somma += l * t.y; } else r.push({ primo: t.y, peso: l, somma: l * t.y }); }
+    const y = r.map(g => g.somma / g.peso); return y.map((q, i) => ({ y: q, testo: (i ? '+' : '') + metri(q - y[0]) }));
+  };
+
+  // Un'altezza per stanza: il muro tagliato più alto, o uno misurato a mano se è alto altrettanto entro 5 cm.
+  const altezzeDi = (muri, stanze) => {
+    const per = new Map();
+    for (const { k, segmenti, contorno } of muri) {
+      // L'intero muro sul piano di taglio, anche dove c'è un vuoto: la base può essere quella di una porta.
+      const q = giro(contorno).flatMap(([a, b]) => a[2] === 0 ? [a] : a[2] * b[2] < 0 ? [fra(a, b, a[2] / (a[2] - b[2]))] : []); if (q.length < 2) continue;
+      const base = minimo(q.map(p => p[1])), cima = segmenti.flat().reduce((a, b) => b[1] > a[1] ? b : a); if (cima[1] < massimo(q.map(p => p[1])) - 0.01) continue;
+      const lontano = t => Math.max(t.da - cima[0], cima[0] - t.a, 0), sotto = stanze.filter(t => t.id === k.stanzaID).sort((a, b) => lontano(a) - lontano(b))[0];
+      // La misura è quella del muro. Se la sua base è staccata dal pavimento conta il pavimento, e il valore è ricavato: nessuno l'ha misurato.
+      const da = !sotto || Math.abs(base - sotto.y) <= 0.1 ? base : sotto.y, h = cima[1] - da, s = k.sorgente; if (h < 0.01) continue;
+      const fonte = da !== base ? 'non misurata' : s.aMano?.altezza && Math.abs(h - s.altezza) <= 0.01 ? 'a mano' : s.scansione?.altezza ? 'scansione' : 'non misurata';
+      per.set(k.stanzaID, [...(per.get(k.stanzaID) ?? []), { s: cima[0], da, a: cima[1], testo: metri(h), fonte }]);
+    }
+    return [...per.values()].map(m => { const alto = massimo(m.map(x => x.a - x.da)); return m.filter(x => x.a - x.da > alto - 0.05).sort((a, b) => (b.fonte === 'a mano') - (a.fonte === 'a mano') || (b.a - b.da) - (a.a - a.da) || a.s - b.s)[0]; });
+  };
+
+  // `p` resta per uniformità con Solido.glb e Solido.obj: tutto ciò che serve è nei pezzi.
+  const taglia = (p, v, A, B, { verso = 1, profondita = Infinity } = {}) => {
+    const r = { tagliati: [], vista: [], stanze: [], quote: [], altezze: [], limiti: null }, fine = profondita ?? Infinity;
+    const L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (!(L > 1e-6 && L < Infinity)) return r;
+    if (verso < 0) [A, B] = [B, A];
+    const u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L];
+    // Lungo la linea, quota, distanza oltre il piano nella direzione in cui si guarda.
+    const porta = ([x, y, z]) => { const a = x - A[0], b = z - A[1], d = a * u[1] - b * u[0]; return [a * u[0] + b * u[1], y, Math.abs(d) < 1e-6 ? 0 : d]; };
+    const vista = [], muri = [];
+    for (const k of v) {
+      let t = k.triangoli.map(q => q.map(porta)), linee = k.linee.map(l => l.map(porta)); const tutti = t.flat(); if (!tutti.length || !tutti.flat().every(Number.isFinite)) continue;
+      const vicino = minimo(tutti.map(q => q[2])), lontano = massimo(tutti.map(q => q[2])), sulPiano = vicino >= -PIANO && lontano <= PIANO;
+      if (!sulPiano && lontano <= PIANO) continue; // Alle spalle di chi guarda.
+      if (sulPiano) { const posa = q => [q[0], q[1], 0]; t = t.map(q => q.map(posa)); linee = linee.map(l => l.map(posa)); }
+      // Tagliato vuol dire attraversato: chi tocca soltanto il piano, o ci sta sopra, si vede oltre.
+      else if (vicino < -PIANO) {
+        const segmenti = fondi(t.flatMap(incrocio));
+        if (segmenti.length) {
+          r.tagliati.push({ id: k.id, tipo: k.tipo, ruolo: k.ruolo, stanza: k.stanza, stanzaID: k.stanzaID ?? null, piano: k.piano, pianoID: k.pianoID, segmenti });
+          if (k.tipo === 'muro') { const s = k.sorgente, m = s.trasformata, w = s.larghezza / 2, h = s.altezza / 2, c = s.contorno?.length >= 3 ? s.contorno.map(q => [q.x, q.y]) : [[-w, -h], [w, -h], [w, h], [-w, h]];
+            muri.push({ k, segmenti, contorno: c.map(([x, y]) => porta([0, 1, 2].map(i => m[i] * x + m[4 + i] * y + m[12 + i]))) }); }
+        }
+      }
+      if (vicino > fine) continue;
+      const f = quadrilateri(t).map(q => ritaglia(ritaglia(q, a => a[2]), a => fine - a[2])).filter(piena).map(q => ({ p: q, b: scatola(q), d: q.reduce((x, a) => x + a[2], 0) / q.length })).sort((a, b) => b.d - a.d);
+      if (!f.length) continue;
+      let l = linee.flatMap(x => { if (x.every(q => q[2] === 0)) return [x]; const e = tratto(x, [q => q[2], q => fine - q[2]]); return e ? [[fra(...x, e[0]), fra(...x, e[1])]] : []; });
+      if (k.tipo === 'oggetto' || k.tipo === 'scala') l = scoperte(l, f); // Gli altri sono piani: non si coprono da soli.
+      vista.push({ k, f, b: scatola(f.flatMap(x => x.p)), distanza: Math.max(0, minimo(f.flatMap(x => x.p.map(q => q[2])))), linee: fondi(l.map(x => x.map(q => [q[0], q[1]]))) });
+    }
+    r.vista = pittore(vista).map(({ k, f, distanza, linee }) => ({ id: k.id, tipo: k.tipo, ruolo: k.ruolo, distanza, facce: f.map(x => x.p.map(q => [q[0], q[1]])), linee }));
+    r.stanze = tratti(r.tagliati); r.quote = quoteDi(r.stanze); r.altezze = altezzeDi(muri, r.stanze);
+    const punti = [...r.tagliati.flatMap(k => k.segmenti.flat()), ...r.vista.flatMap(k => k.facce.flat())];
+    if (punti.length) { const [s0, s1, y0, y1] = scatola(punti); r.limiti = { s0, s1, y0, y1 }; }
+    return r;
+  };
+
+  // La linea proposta: nel pavimento più grande, lungo i muri prevalenti (o di traverso), a 15 cm almeno dai muri paralleli.
+  const predefinita = (p, v, traverso = false) => {
+    if (!v.length) return null;
+    const area = k => k.triangoli.reduce((t, [a, b, c]) => t + Math.abs((b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0])) / 2, 0);
+    const pavimento = v.filter(k => k.tipo === 'pavimento').map(k => [k, area(k)]).sort((a, b) => b[1] - a[1])[0]?.[0];
+    const muri = v.filter(k => k.tipo === 'muro').map(k => { const m = k.sorgente.trasformata; return { k, l: k.sorgente.larghezza * Math.hypot(m[0], m[2]), a: Math.atan2(m[2], m[0]) }; });
+    // Differenza fra due direzioni, che valgono uguali se opposte.
+    const scarto = (a, b) => { const d = (a - b) % Math.PI; return d > Math.PI / 2 ? d - Math.PI : d < -Math.PI / 2 ? d + Math.PI : d; }, STRETTO = Math.PI / 36;
+    let angolo = pavimento ? Math.atan2(pavimento.sorgente.trasformata[2], pavimento.sorgente.trasformata[0]) : 0, meglio = 0;
+    for (const m of muri) { const simili = muri.filter(n => Math.abs(scarto(n.a, m.a)) < STRETTO), l = simili.reduce((t, n) => t + n.l, 0); if (l > meglio + 1e-6) { meglio = l; angolo = m.a + simili.reduce((t, n) => t + n.l * scarto(n.a, m.a), 0) / l; } }
+    if (traverso) angolo += Math.PI / 2;
+    let u = [Math.cos(angolo), Math.sin(angolo)]; if (u[0] < -1e-9 || Math.abs(u[0]) <= 1e-9 && u[1] < 0) u = u.map(x => -x);
+    const n = [-u[1], u[0]], su = (d, q) => q[0] * d[0] + q[2] * d[1], estremi = (d, k) => { const x = k.flatMap(j => j.triangoli.flat()).map(q => su(d, q)); return [minimo(x), massimo(x)]; };
+    const [da, a] = estremi(u, v), [basso, alto] = estremi(n, pavimento ? [pavimento] : v), paralleli = muri.filter(m => Math.abs(scarto(m.a, angolo)) < 2 * STRETTO).map(m => estremi(n, [m.k]));
+    const spazio = c => paralleli.reduce((t, [x, y]) => Math.min(t, Math.max(x - c, c - y, 0)), Infinity), centro = (basso + alto) / 2;
+    let c = centro;
+    for (let i = 1; spazio(c) < 0.15 && centro + i * 0.05 < alto; i++) for (const q of [centro + i * 0.05, centro - i * 0.05]) if (spazio(q) > spazio(c)) c = q;
+    const punto = t => [u[0] * t + n[0] * c, u[1] * t + n[1] * c];
+    return a - da > 1e-6 ? { A: punto(da), B: punto(a) } : null;
+  };
+  return { taglia, predefinita };
+})();
+if (typeof module !== 'undefined') module.exports = Sezione;
+</script><script>// Vista 3D in WebGL, senza librerie. Disegna solo quando qualcosa cambia.
+function Vista3D(tela, quandoTocca) {
+  const gl = tela.getContext('webgl', { antialias: true, preserveDrawingBuffer: true }); if (!gl) return null;
+  const VS = 'attribute vec3 p;attribute vec3 n;attribute vec4 c;attribute vec3 i;uniform mat4 m;uniform vec4 o;varying float x;varying vec4 k;varying float y;void main(){gl_Position=m*vec4(p,1.);y=p.y;x=o.w>0.&&i!=vec3(0.)?dot(i,o.xyz-p):1.;vec3 l=normalize(vec3(.45,.8,.35));k=vec4(c.rgb*(n==vec3(0.)?1.:.62+.38*abs(dot(n,l))),c.a);}';
+  const FS = 'precision mediump float;varying vec4 k;varying float y;varying float x;uniform float h;void main(){if(y>h||x<0.)discard;gl_FragColor=k;}';
+  let A, U;
+  // Anche dopo che il browser ha tolto e ridato il contesto: programma, attributi e stato vanno rifatti.
+  const prepara = () => {
+    const prog = gl.createProgram();
+    for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(prog, x); }
+    gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+    gl.useProgram(prog); A = ['p', 'n', 'c', 'i'].map(a => gl.getAttribLocation(prog, a)); U = Object.fromEntries(['m', 'h', 'o'].map(u => [u, gl.getUniformLocation(prog, u)]));
+    for (const a of A) gl.enableVertexAttribArray(a);
+    gl.enable(gl.DEPTH_TEST); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); return true;
+  };
+  if (!prepara()) return null;
+  const reti = { pieni: null, chiari: null, linee: null }; let v = [], modo = 'aperto', scelto = [], taglio = Infinity, inAttesa = false, nord = 0;
+  // `c` è il punto osservato; in prima persona è dove sta l'occhio.
+  const cam = { tipo: 'orbita', giro: 0.6, alzo: 0.8, r: 10, c: [0, 0, 0], occhio: 1.6 };
+  const scena = { min: [0, 0, 0], max: [1, 1, 1] };
+
+  const carica = (chiave, d) => { if (reti[chiave]) gl.deleteBuffer(reti[chiave].b); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); reti[chiave] = { b, n: d.length / 13 }; };
+  const costruisci = () => {
+    const pieni = [], chiari = [], linee = [], scuro = matchMedia('(prefers-color-scheme: dark)').matches, tratto = scuro ? [0.85, 0.9, 0.88, 1] : [0.15, 0.2, 0.18, 1];
+    for (const k of v) {
+      let col = Solido.COLORI[k.tipo]; if (k.ruolo) col = k.ruolo === 'portante' ? [0.72, 0.55, 0.45, 1] : [0.72, 0.76, 0.72, 1];
+      if (scelto.includes(k.id)) col = [0.05, 0.62, 0.5, Math.max(col[3], 0.6)];
+      if (modo === 'trasparente' && k.tipo !== 'pavimento') col = [col[0], col[1], col[2], Math.min(col[3], 0.3)];
+      if (modo !== 'fili' || scelto.includes(k.id)) for (const [a, b, c] of k.triangoli) {
+        const e = b.map((x, i) => x - a[i]), f = c.map((x, i) => x - a[i]), n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(...n) || 1;
+        for (const p of [a, b, c]) (col[3] < 1 ? chiari : pieni).push(...p, n[0] / l, n[1] / l, n[2] / l, ...col, ...(k.interno ?? [0, 0, 0]));
+      }
+      for (const l of k.linee) for (const p of l) linee.push(...p, 0, 0, 0, ...(scelto.includes(k.id) ? [0.05, 0.62, 0.5, 1] : tratto), 0, 0, 0);
+    }
+    carica('pieni', pieni); carica('chiari', chiari); carica('linee', linee);
+  };
+  const per = (a, b) => { const r = new Array(16).fill(0); for (let c = 0; c < 4; c++) for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) r[c * 4 + i] += a[k * 4 + i] * b[c * 4 + k]; return r; };
+  // Direzioni della camera: avanti, destra, su.
+  const assi = () => { const ca = Math.cos(cam.alzo), sa = Math.sin(cam.alzo), cg = Math.cos(cam.giro), sg = Math.sin(cam.giro), f = [-sg * ca, -sa, -cg * ca], d = [cg, 0, -sg]; return { f, d, s: [d[1] * f[2] - d[2] * f[1], d[2] * f[0] - d[0] * f[2], d[0] * f[1] - d[1] * f[0]] }; };
+  const occhio = () => { const { f } = assi(); return cam.tipo === 'interno' ? cam.c : cam.c.map((x, i) => x - f[i] * (cam.tipo === 'assonometria' ? 200 : cam.r)); };
+  const FOCALE = 1 / Math.tan(0.5), INTERNO = 1 / Math.tan(0.62);
+  const matrice = () => {
+    const { f, d, s } = assi(), o = occhio(), w = tela.width / Math.max(tela.height, 1), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const vista = [d[0], s[0], -f[0], 0, d[1], s[1], -f[1], 0, d[2], s[2], -f[2], 0, -dot(d, o), -dot(s, o), dot(f, o), 1];
+    if (cam.tipo === 'assonometria') { const k = 2 / cam.r, l = 400; return per([k / w, 0, 0, 0, 0, k, 0, 0, 0, 0, -2 / l, 0, 0, 0, -1, 1], vista); }
+    const F = cam.tipo === 'interno' ? INTERNO : FOCALE, q = w < 1 ? F * w : F, n = 0.05, l = 500; return per([q / w, 0, 0, 0, 0, q, 0, 0, 0, 0, (l + n) / (n - l), -1, 0, 0, 2 * l * n / (n - l), 0], vista);
+  };
+  // Da dentro i muri si vedono tutti.
+  const aperto = () => modo === 'aperto' && cam.tipo !== 'interno';
+  const mostra = () => {
+    inAttesa = false; const s = devicePixelRatio || 1, w = Math.round(tela.clientWidth * s), h = Math.round(tela.clientHeight * s); if (!w || !h) return;
+    if (tela.width !== w || tela.height !== h) { tela.width = w; tela.height = h; }
+    gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniformMatrix4fv(U.m, false, new Float32Array(matrice())); gl.uniform1f(U.h, Math.min(taglio, 1e6)); gl.uniform4f(U.o, ...occhio(), aperto() ? 1 : 0);
+    const disegna = (k, tipo) => { const x = reti[k]; if (!x?.n) return; gl.bindBuffer(gl.ARRAY_BUFFER, x.b); [[3, 0], [3, 12], [4, 24], [3, 40]].forEach(([n, o], i) => gl.vertexAttribPointer(A[i], n, gl.FLOAT, false, 52, o)); gl.drawArrays(tipo, 0, x.n); };
+    gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1); gl.disable(gl.BLEND); disegna('pieni', gl.TRIANGLES); gl.disable(gl.POLYGON_OFFSET_FILL);
+    disegna('linee', gl.LINES); gl.enable(gl.BLEND); gl.depthMask(false); disegna('chiari', gl.TRIANGLES);
+    tela.dataset.pezzi = v.length;
+  };
+  const presto = () => { if (!inAttesa) { inAttesa = true; requestAnimationFrame(mostra); } };
+  const raggio = (px, py) => {
+    const { f, d, s } = assi(), o = occhio(), w = tela.clientWidth / tela.clientHeight, x = px / tela.clientWidth * 2 - 1, y = 1 - py / tela.clientHeight * 2;
+    if (cam.tipo === 'assonometria') { const a = x * w * cam.r / 2, b = y * cam.r / 2; return [o.map((q, i) => q + d[i] * a + s[i] * b), f]; }
+    const F = cam.tipo === 'interno' ? INTERNO : FOCALE, q = w < 1 ? F * w : F; return [o, f.map((k, i) => k + d[i] * x * w / q + s[i] * y / q)];
+  };
+  const lancia = (px, py) => { const [o, d] = raggio(px, py); return Solido.colpito(v, o, d, taglio, aperto()); };
+  const inquadra = () => {
+    const c = scena.min.map((a, i) => (a + scena.max[i]) / 2), l = Math.hypot(...scena.max.map((a, i) => a - scena.min[i])); cam.c = c;
+    // Il più vicino possibile, con tutti gli angoli dentro la tela.
+    if (tela.clientWidth) { tela.width = tela.clientWidth; tela.height = tela.clientHeight; }
+    const angoli = [0, 1, 2, 3, 4, 5, 6, 7].map(i => [0, 1, 2].map(k => (i >> k & 1 ? scena.max : scena.min)[k]));
+    for (cam.r = l * 0.3; cam.r < l * 8; cam.r *= 1.04) {
+      const M = matrice(), q = angoli.map(p => [0, 1, 3].map(i => M[i] * p[0] + M[4 + i] * p[1] + M[8 + i] * p[2] + M[12 + i]));
+      if (q.every(([x, y, w]) => w > 0 && Math.abs(x / w) < 0.92 && Math.abs(y / w) < 0.92)) break;
+    }
+  };
+  const vai = tipo => {
+    cam.tipo = tipo === 'alto' ? 'assonometria' : tipo; const g = nord * Math.PI / 180;
+    if (tipo === 'alto') { cam.alzo = Math.PI / 2 - 1e-4; cam.giro = g; inquadra(); }
+    else if (tipo === 'interno') {
+      // Al centro del pavimento più grande, con gli occhi a 1,60 m.
+      const area = k => k.triangoli.reduce((t, [a, b, c]) => t + Math.abs((b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])) / 2, 0), p = v.filter(k => k.tipo === 'pavimento').sort((a, b) => area(b) - area(a))[0];
+      const t = p?.triangoli.reduce((m, q) => { const s = area({ triangoli: [q] }); return s > m.s ? { s, q } : m; }, { s: -1 }).q, c = t ? [0, 1, 2].map(i => (t[0][i] + t[1][i] + t[2][i]) / 3) : scena.min;
+      cam.c = [c[0], c[1] + cam.occhio, c[2]]; cam.alzo = 0; cam.giro = g;
+    } else { cam.alzo = tipo === 'assonometria' ? 0.6155 : 0.85; cam.giro = g + Math.PI / 4; inquadra(); }
+    presto();
+  };
+  // Un passo in orizzontale: avanti, di lato.
+  const passo = (a, l) => { const g = cam.giro; cam.c[0] += -Math.sin(g) * a + Math.cos(g) * l; cam.c[2] += -Math.cos(g) * a - Math.sin(g) * l; presto(); };
+  const zoom = k => { if (cam.tipo === 'interno') passo((1 - k) * 2, 0); else { cam.r = Math.min(400, Math.max(0.5, cam.r * k)); presto(); } };
+  const trascina = (dx, dy) => { const { d, s } = assi(), k = cam.r / tela.clientHeight; cam.c = cam.c.map((x, i) => x - d[i] * dx * k + s[i] * dy * k); presto(); };
+  const ruota = (dx, dy) => { const k = cam.tipo === 'interno' ? 0.004 : -0.008; cam.giro += dx * k; const a = cam.alzo + (cam.tipo === 'interno' ? -dy * 0.004 : dy * 0.008), l = cam.tipo === 'interno' ? [-1.4, 1.4] : [-0.2, Math.PI / 2 - 1e-4]; cam.alzo = Math.min(l[1], Math.max(l[0], a)); presto(); };
+
+  const dita = new Map(); let mosso = 0, pizzico = 0;
+  tela.addEventListener('pointerdown', e => { tela.setPointerCapture?.(e.pointerId); if (!dita.size) mosso = 0; dita.set(e.pointerId, [e.offsetX, e.offsetY]); pizzico = 0; });
+  tela.addEventListener('pointermove', e => {
+    const p = dita.get(e.pointerId); if (!p) return; const dx = e.offsetX - p[0], dy = e.offsetY - p[1]; dita.set(e.pointerId, [e.offsetX, e.offsetY]); mosso += Math.abs(dx) + Math.abs(dy);
+    if (dita.size === 2) { const [a, b] = [...dita.values()], l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pizzico) zoom(pizzico / Math.max(l, 1)); pizzico = l; if (cam.tipo !== 'interno') trascina(dx / 2, dy / 2); }
+    else if (e.shiftKey || e.buttons & 2) { if (cam.tipo === 'interno') passo(dy * 0.01, -dx * 0.01); else trascina(dx, dy); } else ruota(dx, dy);
+  });
+  const su = e => { const uno = dita.size === 1; if (dita.delete(e.pointerId) && uno && e.type === 'pointerup' && mosso < 6) quandoTocca(lancia(e.offsetX, e.offsetY)); pizzico = 0; };
+  tela.addEventListener('pointerup', su); tela.addEventListener('pointercancel', su); tela.addEventListener('contextmenu', e => e.preventDefault());
+  tela.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.004)); }, { passive: false });
+  tela.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase(), i = cam.tipo === 'interno', t = { arrowup: () => i ? passo(0.3, 0) : ruota(0, 12), arrowdown: () => i ? passo(-0.3, 0) : ruota(0, -12), arrowleft: () => ruota(i ? 30 : 15, 0), arrowright: () => ruota(i ? -30 : -15, 0), w: () => i && passo(0.3, 0), s: () => i && passo(-0.3, 0), a: () => i && passo(0, -0.3), d: () => i && passo(0, 0.3), '+': () => zoom(0.9), '-': () => zoom(1.1) }[k];
+    if (t && !e.metaKey && !e.ctrlKey) { e.preventDefault(); t(); }
+  });
+  new ResizeObserver(presto).observe(tela); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { costruisci(); presto(); });
+  tela.addEventListener('webglcontextlost', e => e.preventDefault());
+  tela.addEventListener('webglcontextrestored', () => { reti.pieni = reti.chiari = reti.linee = null; if (prepara()) { costruisci(); presto(); } });
+  return {
+    dati(nuovi, o) { v = nuovi; scelto = o.scelto ?? []; modo = o.modo; nord = o.nord; taglio = o.taglio; if (v.length) [scena.min, scena.max] = Solido.limiti(v.flatMap(k => k.triangoli.flat())); costruisci(); presto(); },
+    taglia(h) { taglio = h; presto(); }, vai, passo, ruota, limiti: () => scena, camera: cam, lancia, adesso: mostra,
+  };
+}
+</script><script>const ORIGINALE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
+const NOMI = { muro: 'Muro', porta: 'Porta', finestra: 'Finestra', apertura: 'Apertura', pavimento: 'Pavimento' };
+const m = v => v.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' m';
+const el = (t, props = {}, ...figli) => { const e = Object.assign(document.createElement(t), props); e.append(...figli); return e; };
+const svg = (t, a, testo) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (testo) e.textContent = testo; return e; };
+let storia, scelta = null, pianoID = null, salvato = null, firma = '', chiave = '';
+let vista = null, in3d = false, telecamera = 'orbita', mostrati = '';
+// `scelta` è l'elemento principale, `altre` quelle aggiunte. `linea` è il taglio della sezione, `scarto` di quanto è spostato.
+let altre = [], strumento = 'scegli', mossa = null, inSezione = false, linea = null, scarto = 0, verso = 1, primo = null;
+let versioni = [], versioniSalve = versioni, confronto = null;
+const livelli = { pavimenti: true, muri: true, varchi: true, oggetti: true, scale: true, misure: true, nomi: true, note: true };
+// Un'apertura è un vuoto nel muro: segue i muri.
+const LIVELLO = { pavimento: 'pavimenti', muro: 'muri', apertura: 'muri', porta: 'varchi', finestra: 'varchi', oggetto: 'oggetti', scala: 'scale' }, visto = tipo => livelli[LIVELLO[tipo]];
+const MOLTI = { muro: 'muri', porta: 'porte', finestra: 'finestre', apertura: 'aperture', pavimento: 'pavimenti' };
+const selezione = () => scelta ? [scelta, ...altre] : [], seleziona = ids => { [scelta = null, ...altre] = ids; };
+const pianoOra = () => storia.stato.edifici.flatMap(e => e.piani).find(f => f.id === pianoID), gradiOra = () => pianoOra()?.orientamento?.gradi ?? 0;
+
+function esegui(f) {
+  try { storia.modifica(f); $('stato').textContent = ''; } catch (e) { $('stato').textContent = e.message; }
+  disegna();
+}
+function scarica(testo, nome, tipo) {
+  const a = el('a', { href: URL.createObjectURL(new Blob([testo], { type: tipo })), download: nome });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 120000);
+}
+const nomeFile = () => storia.stato.nome.replace(/[^\p{L}\p{N}]+/gu, '-') || 'rilievo';
+
+function disegna() {
+  const p = storia.stato, piani = p.edifici.flatMap(e => e.piani);
+  if (!piani.some(f => f.id === pianoID)) pianoID = piani[0]?.id;
+  const piano = piani.find(f => f.id === pianoID);
+  $('titolo').textContent = p.nome; $('demo').hidden = !p.dimostrativa;
+  $('piani').replaceChildren(...piani.map(f => el('option', { value: f.id, textContent: f.nome, selected: f.id === pianoID })));
+  $('annulla').disabled = !storia.i; $('ripeti').disabled = storia.i === storia.passi.length - 1;
+  comandi(); if (inSezione) sezione(p); else pianta(p, piano); solido(p, piano); elenco(p, piano); dettagli(p); elencoVersioni(); segnala();
+}
+// Misure scritte ma non applicate, o testo ancora in digitazione.
+const misureInSospeso = () => [...$('dettagli').querySelectorAll('input')].some(i => i.validity.badInput || i.dataset.toccato || i.value !== i.defaultValue);
+const inSospeso = () => misureInSospeso() || [...document.querySelectorAll('#stanze input,#note textarea')].some(c => c.value !== c.dataset.salvato);
+const tuttoSalvo = () => storia.stato === salvato && versioni === versioniSalve && !inSospeso();
+function segnala() { $('dasalvare').hidden = tuttoSalvo(); }
+// Una bozza ormai salvata si toglie, ma solo se l'ha scritta questa pagina: può essercene una di un'altra scheda.
+const mie = new Set();
+function bozza() {
+  if (!storia) return;
+  const tieni = (k, serve, v) => { try { if (serve) { localStorage.setItem(k, JSON.stringify(v)); mie.add(k); } else if (mie.delete(k)) localStorage.removeItem(k); } catch {} };
+  tieni(chiave, storia.stato !== salvato, storia.stato); tieni(chiave + '-versioni', versioni !== versioniSalve, versioni);
+}
+function esporta(f) {
+  if (misureInSospeso()) { $('stato').textContent = 'Ci sono misure scritte ma non applicate: premi Applica o Scarta.'; return; }
+  const avviso = f(); $('stato').textContent = 'Copia inviata ai download: controlla che il file ci sia prima di chiudere.' + (typeof avviso === 'string' ? ' ' + avviso : '');
+}
+// Cambiare elemento o piano sostituisce i campi: prima si decide che cosa fare delle misure scritte.
+function libero() {
+  if (!misureInSospeso()) return true;
+  $('stato').textContent = 'Ci sono misure scritte ma non applicate: premi Applica o Scarta.'; return false;
+}
+function scegli(id, aggiungi = strumento === 'piu') {
+  if (aggiungi) { if (!id || !libero()) return; const s = selezione(); seleziona(s.includes(id) ? s.filter(k => k !== id) : [...s, id]); disegna(); }
+  else if ((id !== scelta || altre.length) && libero()) { seleziona(id ? [id] : []); disegna(); }
+}
+const tocca = id => e => { if (strumento === 'scegli' || strumento === 'piu') scegli(id, strumento === 'piu' || e.shiftKey || e.metaKey || e.ctrlKey); };
+const AIUTI = { scegli: 'Tocca un elemento per correggerlo. Con Maiusc se ne aggiungono altri.', piu: 'Tocca gli elementi da aggiungere o togliere.', sposta: 'Trascina un muro, una porta o una finestra. Con la tastiera: frecce 1 cm, Maiusc 10 cm.', taglio: 'Tocca i due punti fra cui passa la sezione.' };
+const AIUTO_SEZIONE = 'Sezione verticale: in nero ciò che è tagliato, in chiaro ciò che sta oltre. Il soffitto non è rilevato e i muri non hanno spessore.';
+function comandi() {
+  for (const b of document.querySelectorAll('[data-strumento]')) { b.setAttribute('aria-pressed', b.dataset.strumento === strumento); b.hidden = b.dataset.strumento === 'sposta' && (in3d || inSezione); }
+  $('calamita').parentElement.hidden = strumento !== 'sposta' || in3d || inSezione; $('comandi-sezione').hidden = !inSezione; $('aiuto2d').hidden = in3d;
+  $('aiuto2d').textContent = inSezione ? AIUTO_SEZIONE : AIUTI[strumento];
+  $('vista-2d').setAttribute('aria-pressed', !in3d && !inSezione); $('vista-3d').setAttribute('aria-pressed', in3d); $('vista-sezione').setAttribute('aria-pressed', inSezione);
+  $('pianta').classList.toggle('sposta', strumento === 'sposta' && !inSezione); $('pianta').classList.toggle('taglia', strumento === 'taglio');
+  $('pianta').setAttribute('role', strumento === 'sposta' && !inSezione ? 'application' : 'img'); $('pianta').setAttribute('aria-label', inSezione ? 'Sezione della casa' : 'Pianta del piano'); $('taglio-livello').parentElement.hidden = !linea || in3d || inSezione;
+}
+
+// Durante uno spostamento l'inquadratura resta ferma e si vedono le linee della calamita.
+function pianta(p, piano, trascino = null) {
+  const g = $('pianta'); g.replaceChildren();
+  const gradi = piano?.orientamento?.gradi ?? 0, G = Logica.gira(gradi), Q = q => G([q[0], q[2]]);
+  $('nord').textContent = Logica.nord(piano?.orientamento); $('nord').hidden = !piano?.orientamento || in3d;
+  const fermo = trascino && g.viewBox.baseVal, scelte = selezione();
+  const punti = (piano?.stanze ?? []).flatMap(s => s.superfici.flatMap(Logica.contorno)).map(Q);
+  const nomi = Object.fromEntries(p.edifici.flatMap(e => e.piani).map(f => [f.id, f.nome]));
+  const scale = piano ? (p.scale ?? []).map(s => Logica.segnoScala(s, piano.id, nomi[s.bassoID === piano.id ? s.altoID : s.bassoID] ?? 'altro piano')).filter(Boolean) : [];
+  if (!punti.length) { g.removeAttribute('viewBox'); return; }
+  punti.push(...scale.flatMap(s => [...s.linee.flat(), ...s.freccia]).map(G));
+  const xs = punti.map(q => q[0]), zs = punti.map(q => q[1]), b = 0.7;
+  const x0 = fermo ? fermo.x : Math.min(...xs) - b, z0 = fermo ? fermo.y : Math.min(...zs) - b, largo = fermo ? fermo.width : Math.max(...xs) - x0 + b, alto = fermo ? fermo.height : Math.max(...zs) - z0 + b;
+  if (!fermo) g.setAttribute('viewBox', `${x0} ${z0} ${largo} ${alto}`);
+  const prese = [], ordine = ['pavimento', 'muro', 'apertura', 'porta', 'finestra'];
+  const tutte = piano.stanze.flatMap(s => s.superfici).sort((a, c) => ordine.indexOf(a.tipo) - ordine.indexOf(c.tipo));
+  // Un muro è sottile: sotto c'è una fascia invisibile più comoda da toccare.
+  if (livelli.muri) for (const s of tutte.filter(s => s.tipo === 'muro')) { const [a, c] = Logica.base(s).map(Q), e = svg('line', { x1: a[0], y1: a[1], x2: c[0], y2: c[1], class: 'presa', 'data-id': s.id }); e.onclick = tocca(s.id); prese.push(e); }
+  for (const s of tutte) {
+    if (s.tipo !== 'pavimento' && prese.length) g.append(...prese.splice(0));
+    // Nascondendo una porta resta il suo vuoto, non un muro intero.
+    const vuoto = !visto(s.tipo) && LIVELLO[s.tipo] === 'varchi' && livelli.muri; if (!visto(s.tipo) && !vuoto) continue;
+    const [a, c] = Logica.base(s).map(Q);
+    const e = s.tipo === 'pavimento'
+      ? svg('polygon', { points: Logica.contorno(s).map(q => Q(q).join()).join(' ') })
+      : svg('line', { x1: a[0], y1: a[1], x2: c[0], y2: c[1] });
+    if (vuoto) { e.setAttribute('class', 'apertura'); g.append(e); continue; }
+    e.setAttribute('class', s.tipo + (s.ruolo ? ' ' + s.ruolo : '') + (scelte.includes(s.id) ? ' scelto' : '')); e.dataset.id = s.id;
+    e.append(svg('title', {}, `${NOMI[s.tipo]}${s.ruolo ? ' ' + s.ruolo : ''} ${m(s.larghezza)} × ${m(s.altezza)}`));
+    e.onclick = tocca(s.id);
+    g.append(e);
+    if (livelli.misure && s.tipo === 'muro') {
+      let r = Math.atan2(c[1] - a[1], c[0] - a[0]) * 180 / Math.PI; if (r > 90.001) r -= 180; else if (r <= -89.999) r += 180;
+      const x = (a[0] + c[0]) / 2, y = (a[1] + c[1]) / 2;
+      g.append(svg('text', { x, y: y - 0.12, transform: `rotate(${r} ${x} ${y})`, class: 'quota' }, m(s.larghezza) + (s.aMano?.larghezza ? ' *' : s.scansione?.larghezza ? '' : ' ?')));
+    }
+  }
+  for (const st of piano.stanze) {
+    if (livelli.oggetti) for (const o of st.oggetti) {
+      const t = o.trasformata, w = o.dimensioni.x, d = o.dimensioni.z;
+      const r = svg('rect', { x: -w / 2, y: -d / 2, width: w, height: d, class: 'oggetto', transform: `rotate(${gradi}) matrix(${t[0]} ${t[2]} ${t[8]} ${t[10]} ${t[12]} ${t[14]})` });
+      r.append(svg('title', {}, o.categoria)); g.append(r);
+    }
+    const q = st.superfici.filter(s => s.tipo === 'pavimento').flatMap(Logica.contorno).map(Q), ar = Logica.areaPavimento(st);
+    if (q.length && livelli.nomi) {
+      const x = q.reduce((t, v) => t + v[0], 0) / q.length, y = q.reduce((t, v) => t + v[1], 0) / q.length;
+      g.append(svg('text', { x, y: y - 0.1, class: 'nome' }, st.nome));
+      if (livelli.misure) g.append(svg('text', { x, y: y + 0.18, class: 'quota' }, ar.toLocaleString('it-IT', { maximumFractionDigits: 1 }) + ' m²'));
+    }
+  }
+  if (livelli.scale) for (const s of scale) {
+    const traccia = (l, classe) => g.append(svg('polyline', { points: l.map(q => G(q).join()).join(' '), class: classe })), f = G(s.freccia[0]);
+    s.linee.forEach(l => traccia(l, 'scala' + (s.completa ? '' : ' parziale'))); traccia(s.freccia, 'scala freccia'); traccia(s.punta, 'scala freccia');
+    g.append(svg('text', { x: f[0], y: f[1] + 0.3, class: 'quota' }, s.scritta));
+  }
+  const qui = new Set(piano.stanze.map(s => s.id));
+  if (livelli.note) for (const n of p.note) {
+    const s = n.superficieID && Logica.trova(p, n.superficieID);
+    const o = s ? G([s.trasformata[12], s.trasformata[14]]) : n.posizione && G([n.posizione.x, n.posizione.z]);
+    if (!o || !qui.has(n.stanzaID)) continue;
+    const c = svg('circle', { cx: o[0], cy: o[1], r: 0.1, class: 'nota' }); c.append(svg('title', {}, n.testo)); g.append(c);
+  }
+  if (linea && livelli.taglio) {
+    // La retta del taglio, da un bordo all'altro, con le frecce verso ciò che si guarda.
+    const { A, B } = lineaOra(), a = G(A), c = G(B), l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, u = [(c[0] - a[0]) / l, (c[1] - a[1]) / l], n = [u[1] * verso, -u[0] * verso];
+    const t = [[0, x0 + 0.3, x0 + largo - 0.3], [1, z0 + 0.3, z0 + alto - 0.3], [0, x0 + 0.2 - n[0] * 0.5, x0 + largo - 0.2 - n[0] * 0.5], [1, z0 + 0.3 - n[1] * 0.5, z0 + alto - 0.2 - n[1] * 0.5]].flatMap(([i, da, fino]) => Math.abs(u[i]) < 1e-9 ? [] : [[(da - a[i]) / u[i], (fino - a[i]) / u[i]].sort((x, y) => x - y)]), da = Math.max(...t.map(k => k[0])), fino = Math.min(...t.map(k => k[1]));
+    if (fino > da) {
+      const e = [da, fino].map(k => [a[0] + u[0] * k, a[1] + u[1] * k]); g.append(svg('line', { x1: e[0][0], y1: e[0][1], x2: e[1][0], y2: e[1][1], class: 'linea-taglio' }));
+      e.forEach((q, i) => g.append(svg('path', { d: `M${q[0]} ${q[1]}l${n[0] * 0.3} ${n[1] * 0.3}`, class: 'linea-taglio punta' }), svg('text', { x: q[0] + n[0] * 0.5, y: q[1] + n[1] * 0.5 + 0.08, class: 'nome' }, 'A' + (i ? "'" : ''))));
+    }
+  }
+  if (primo) { const q = G(primo); g.append(svg('circle', { cx: q[0], cy: q[1], r: 0.08, class: 'guida-punto' })); }
+  for (const l of trascino?.guide ?? []) { const [a, c] = l.map(G); g.append(svg('line', { x1: a[0], y1: a[1], x2: c[0], y2: c[1], class: 'guida' })); }
+  if (trascino?.punto) { const q = G(trascino.punto); g.append(svg('circle', { cx: q[0], cy: q[1], r: 0.12, class: 'guida-punto' })); }
+  if (piano.orientamento) {
+    // Nell'angolo in alto a destra, nel margine lasciato attorno alla pianta.
+    const x = x0 + largo - 0.25, y = z0 + 0.1;
+    g.append(svg('path', { d: `M${x} ${y + 0.3}V${y}m-.07 .1l.07 -.1l.07 .1`, class: 'freccianord' }), svg('text', { x, y: y + 0.48, class: 'nome', id: 'segnonord' }, 'N'));
+  }
+}
+const lineaOra = () => { const l = Math.hypot(linea.B[0] - linea.A[0], linea.B[1] - linea.A[1]) || 1, n = [-(linea.B[1] - linea.A[1]) / l * scarto, (linea.B[0] - linea.A[0]) / l * scarto]; return { A: [linea.A[0] + n[0], linea.A[1] + n[1]], B: [linea.B[0] + n[0], linea.B[1] + n[1]] }; };
+const pianiSezione = p => $('sezione-tutti').checked ? p.edifici.flatMap(e => e.piani).map(f => f.id) : [pianoID];
+function sezione(p) {
+  const g = $('pianta'); g.replaceChildren(); $('nord').hidden = true; $('aiuto2d').textContent = AIUTO_SEZIONE;
+  const v = Solido.pezzi(p, pianiSezione(p), { oggetti: true }).filter(k => visto(k.tipo)), scelte = selezione();
+  if (!linea) { linea = Sezione.predefinita(p, v, $('direzione').value === 'traverso'); scarto = 0; }
+  const r = linea && Sezione.taglia(p, v, ...Object.values(lineaOra()), { verso, profondita: $('oltre').checked ? Infinity : 0 });
+  if (linea) {
+    // Il cursore va da un lato all'altro della casa.
+    const l = Math.hypot(linea.B[0] - linea.A[0], linea.B[1] - linea.A[1]) || 1, t = v.flatMap(k => k.triangoli.flat()).map(q => (-(q[0] - linea.A[0]) * (linea.B[1] - linea.A[1]) + (q[2] - linea.A[1]) * (linea.B[0] - linea.A[0])) / l), c = $('posizione');
+    if (t.length) { let da = Infinity, fino = -Infinity; for (const x of t) { da = Math.min(da, x); fino = Math.max(fino, x); } c.min = Math.min(da, scarto).toFixed(2); c.max = Math.max(fino, scarto).toFixed(2); } c.value = scarto;
+  }
+  if (!r?.limiti) { g.removeAttribute('viewBox'); $('aiuto2d').textContent = 'Qui la sezione non incontra nulla: sposta il taglio.'; return; }
+  if (!r.tagliati.length) $('aiuto2d').textContent = 'Il taglio passa fuori dai muri: vedi la casa di fronte.';
+  const { s0, s1, y0, y1 } = r.limiti, x0 = s0 - 1.1, z0 = -y1 - 0.5; g.setAttribute('viewBox', `${x0} ${z0} ${s1 - s0 + 1.8} ${y1 - y0 + 1}`);
+  const punti = l => l.map(([s, y]) => `${s},${-y}`).join(' '), titolo = k => { const s = Logica.trova(p, k.id); return svg('title', {}, s ? `${NOMI[k.tipo]} ${m(s.larghezza)} × ${m(s.altezza)}` : k.tipo); };
+  for (const k of r.vista) {
+    const e = svg('g', { class: `oltre ${k.tipo}${scelte.includes(k.id) ? ' scelto' : ''}` }); for (const f of k.facce) e.append(svg('polygon', { points: punti(f) })); for (const l of k.linee) e.append(svg('polyline', { points: punti(l) }));
+    e.append(titolo(k)); if (NOMI[k.tipo]) e.onclick = tocca(k.id); g.append(e);
+  }
+  for (const k of r.tagliati) {
+    const e = svg('g', { class: `tagliato ${k.tipo}${k.ruolo ? ' ' + k.ruolo : ''}${scelte.includes(k.id) ? ' scelto' : ''}` }); for (const l of k.segmenti) e.append(svg('polyline', { points: punti(l) }));
+    e.append(titolo(k)); if (NOMI[k.tipo]) e.onclick = tocca(k.id); g.append(e);
+  }
+  if (livelli.nomi) for (const s of r.stanze) g.append(svg('text', { x: (s.da + s.a) / 2, y: -s.y - 1.1, class: 'nome' }, s.nome));
+  if (livelli.misure) {
+    for (const s of r.stanze) g.append(svg('text', { x: (s.da + s.a) / 2, y: -s.y - 0.85, class: 'quota' }, m(s.a - s.da)));
+    for (const q of r.quote) g.append(svg('path', { d: `M${s0 - 0.35} ${-q.y}H${s1 + 0.1}`, class: 'livello' }), svg('text', { x: s0 - 0.65, y: -q.y - 0.06, class: 'quota' }, q.testo));
+    for (const h of r.altezze) { const x = h.s, y = -(h.da + h.a) / 2; g.append(svg('text', { x, y: y - 0.1, transform: `rotate(-90 ${x} ${y})`, class: 'quota' }, h.testo + (h.fonte === 'a mano' ? ' *' : h.fonte === 'scansione' ? '' : ' ?'))); }
+  }
+}
+const pianiScelti = p => $('tutti-piani').checked ? p.edifici.flatMap(e => e.piani).map(f => f.id) : [pianoID];
+function solido(p, piano) {
+  $('strumenti').hidden = false; $('pianta').style.display = in3d ? 'none' : ''; $('tela').hidden = $('comandi3d').hidden = $('aiuto3d').hidden = !in3d;
+  $('svg').hidden = in3d; $('misure-livello').parentElement.hidden = in3d; $('note-livello').parentElement.hidden = in3d || inSezione;
+  if (!in3d) return;
+  vista ??= Vista3D($('tela'), k => scegli(k && Logica.trova(storia.stato, k.id) ? k.id : null));
+  if (!vista) { $('aiuto3d').textContent = 'Questo browser non può mostrare il 3D.'; return; }
+  const v = modello(p);
+  vista.dati(v, { scelto: selezione(), modo: $('aspetto').value, nord: piano?.orientamento?.gradi ?? 0, taglio: Infinity }); taglia();
+  // Si inquadra di nuovo solo se cambiano i piani, non a ogni correzione.
+  const ora = pianiScelti(p).join(); if (ora !== mostrati) { mostrati = ora; vista.vai(telecamera); }
+  for (const b of document.querySelectorAll('[data-camera]')) b.setAttribute('aria-pressed', b.dataset.camera === telecamera);
+  $('cammina').hidden = telecamera !== 'interno';
+  $('aiuto3d').textContent = (v.length ? '' : 'Su questo piano non c\'è ancora nulla. ') + (telecamera === 'interno' ? 'Trascina per guardarti intorno, frecce o pulsanti per camminare.' : 'Trascina per girare, due dita o Maiusc per spostare, rotella o pizzico per avvicinare. Tocca un elemento per vederlo.') + ' I muri non hanno spessore perché la scansione non lo misura.' + (v.some(k => k.tipo === 'scala') ? ' Le scale sono schematiche.' : '');
+}
+function taglia() {
+  const { min, max } = vista.limiti(), q = +$('taglio').value / 100, h = min[1] + (max[1] - min[1]) * q;
+  vista.taglia(q >= 1 ? Infinity : h); $('quota-taglio').textContent = q >= 1 ? 'intero' : m(h - min[1]);
+}
+// Con gli stessi elementi si aggiornano i campi esistenti: ricrearli farebbe perdere clic e testo in corso.
+function aggiorna(lista, valori, crea) {
+  const ids = valori.map(v => v.id).join();
+  if (lista.dataset.ids !== ids) { lista.dataset.ids = ids; lista.replaceChildren(...valori.map(crea)); }
+  valori.forEach((v, i) => {
+    const c = lista.children[i].firstChild, t = v.nome ?? v.testo;
+    if (c.dataset.salvato !== t) { c.value = t; c.dataset.salvato = t; }
+  });
+}
+function elenco(p, piano) {
+  aggiorna($('stanze'), piano?.stanze ?? [], st => {
+    const i = el('input');
+    i.setAttribute('aria-label', 'Nome della stanza');
+    i.onchange = () => esegui(d => { Logica.stanze(d).find(s => s.id === st.id).nome = i.value.trim() || i.dataset.salvato; });
+    return el('li', {}, i);
+  });
+  aggiorna($('note'), p.note, n => {
+    const t = el('textarea', { rows: 2 });
+    t.setAttribute('aria-label', 'Testo della nota');
+    t.onchange = () => esegui(d => { d.note.find(k => k.id === n.id).testo = t.value; });
+    const s = n.superficieID && Logica.trova(p, n.superficieID);
+    return el('li', {}, t, el('small', { textContent: `${s ? NOMI[s.tipo] : 'Senza superficie'} · collegamento ${n.collegamento}` }));
+  });
+}
+// Più elementi insieme: i campi vuoti non cambiano nulla.
+function dettagliGruppo(p, ids) {
+  const d = $('dettagli'), s = ids.map(id => Logica.trova(p, id)).filter(Boolean), nuova = JSON.stringify(s); if (nuova === firma) return; firma = nuova;
+  const conta = {}; for (const k of s) conta[k.tipo] = (conta[k.tipo] ?? 0) + 1;
+  const comune = n => { const v = [...new Set(s.filter(k => k.tipo !== 'pavimento').map(k => k[n].toFixed(2)))]; return v.length === 1 ? 'ora ' + v[0].replace('.', ',') : 'ora diverse'; };
+  const campo = (nome, dove = '') => { const i = el('input', { type: 'number', step: '0.01', value: '', placeholder: dove }); return [i, el('label', {}, nome, i)]; };
+  const [l, L] = campo('Larghezza per tutti (m)', comune('larghezza')), [a, A] = campo('Altezza per tutti (m), la base resta ferma', comune('altezza')), [x, X] = campo('Sposta a destra (m)', '0'), [y, Y] = campo('Sposta in basso nella pianta (m)', '0'), [z, Z] = campo('Alza (m)', '0');
+  const campi = [l, a, x, y, z], ok = el('button', { textContent: 'Applica a tutti' }), scarta = el('button', { textContent: 'Scarta' }), via = el('button', { textContent: 'Togli la selezione' });
+  const vuota = () => { for (const i of campi) i.value = ''; }, solo = !s.some(k => k.tipo === 'muro' || k.tipo === 'pavimento');
+  ok.onclick = () => {
+    if (campi.some(i => i.validity.badInput)) { $('stato').textContent = 'Scrivi un numero, o lascia vuoto.'; return; }
+    const n = i => i.value === '' ? undefined : +i.value, dx = n(x) ?? 0, dy = n(y) ?? 0;
+    esegui(q => { let fatto = false; if (n(l) !== undefined || n(a) !== undefined || n(z)) fatto = Editor.gruppo(q, ids, { larghezza: n(l), altezza: n(a), su: n(z) ?? 0 }); if (dx || dy) fatto = !!Editor.sposta(q, ids, Logica.gira(-gradiOra())([dx, dy])) || fatto; return fatto; });
+    if (!$('stato').textContent) { vuota(); segnala(); }
+  };
+  scarta.onclick = () => { vuota(); $('stato').textContent = ''; segnala(); }; via.onclick = () => scegli(null, false);
+  d.replaceChildren(el('h3', { textContent: `${s.length} elementi scelti` }), el('p', { textContent: Object.entries(conta).map(([t, n]) => `${n} ${n === 1 ? NOMI[t].toLowerCase() : MOLTI[t]}`).join(', ') }),
+    ...(solo ? [L] : []), A, X, Y, Z, ok, scarta, via, ...(conta.pavimento ? [el('p', { textContent: 'I pavimenti restano come sono.' })] : []));
+}
+function dettagli(p) {
+  if (altre.length) return dettagliGruppo(p, selezione());
+  const s = scelta && Logica.trova(p, scelta), d = $('dettagli');
+  const nuova = s ? JSON.stringify(s) : 'niente';
+  if (nuova === firma) return;
+  firma = nuova;
+  if (!s) return d.replaceChildren(el('p', { textContent: 'Tocca un elemento per vederlo e correggerlo.' }));
+  const campo = (nome, valore) => { const i = el('input', { type: 'number', step: '0.01', value: valore }); return [i, el('label', {}, nome, i)]; };
+  const [l, L] = campo('Larghezza (m)', +s.larghezza.toFixed(3)), [a, A] = campo(s.tipo === 'pavimento' ? 'Profondità (m)' : 'Altezza (m), la base resta ferma', +s.altezza.toFixed(3));
+  const [x, X] = campo('Sposta lungo il muro (m)', 0), [y, Y] = campo('Sposta in alto (m)', 0);
+  const ok = el('button', { textContent: 'Applica' });
+  // Riscrivere lo stesso numero conta: è una conferma misurata.
+  const scritto = i => i.dataset.toccato || i.value !== i.defaultValue;
+  // Campi non toccati: si conserva il valore esatto, non quello arrotondato.
+  ok.onclick = () => {
+    if ([l, a, x, y].some(i => i.validity.badInput || i.value === '')) { $('stato').textContent = 'Scrivi un numero in tutti i campi.'; return; }
+    esegui(q => Editor.correggi(q, s.id, {
+    larghezza: scritto(l) ? +l.value : undefined, altezza: scritto(a) ? +a.value : undefined, lungo: +x.value, su: +y.value }));
+    if (!$('stato').textContent) { for (const i of [l, a, x, y]) delete i.dataset.toccato; segnala(); }
+  };
+  for (const i of [l, a, x, y]) { i.defaultValue = i.value; i.addEventListener('input', () => { i.dataset.toccato = '1'; }); }
+  const scarta = el('button', { textContent: 'Scarta' });
+  scarta.onclick = () => { for (const i of [l, a, x, y]) { i.value = i.defaultValue; delete i.dataset.toccato; } $('stato').textContent = ''; segnala(); };
+  const nota = el('button', { textContent: 'Aggiungi nota' });
+  nota.onclick = () => esegui(q => {
+    const st = Logica.stanze(q).find(k => k.superfici.some(z => z.id === s.id));
+    q.note.push({ id: crypto.randomUUID().toUpperCase(), creata: Math.floor(Date.now() / 1000), testo: 'Nuova nota', stanzaID: st.id, superficieID: s.id, collegamento: 'confermato', condivisibile: true });
+  });
+  const torna = el('button', { textContent: 'Togli misure a mano', hidden: !s.aMano || !s.scansione });
+  torna.onclick = () => esegui(q => Editor.correggi(q, s.id, { larghezza: null, altezza: null }));
+  const origine = n => `${n === 'larghezza' ? 'Larghezza' : s.tipo === 'pavimento' ? 'Profondità' : 'Altezza'} ${s.aMano?.[n] ? 'a mano' : 'in uso'} ${m(s[n])}, scansione ${s.scansione?.[n] ? m(s.scansione[n]) : 'assente'}`;
+  d.replaceChildren(el('h3', { textContent: NOMI[s.tipo] }), el('p', { textContent: `Posizione: dato ${s.provenienza}, affidabilità ${s.affidabilita}` }),
+    el('p', { textContent: origine('larghezza') }), el('p', { textContent: origine('altezza') }),
+    L, A, ...(s.tipo === 'pavimento' ? [] : [X, Y]), ok, nota, scarta, torna, ...(s.tipo === 'pavimento' ? [] : ['stanza', 'piano'].map(dove => {
+      const b = el('button', { textContent: `Scegli tutti gli elementi uguali: ${MOLTI[s.tipo]} ${dove === 'stanza' ? 'della stanza' : 'del piano'}` });
+      b.onclick = () => { if (libero()) { seleziona([s.id, ...Editor.simili(storia.stato, s.id, dove).filter(k => k !== s.id)]); disegna(); } }; return b;
+    })));
+}
+const data = s => new Date(s * 1000).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const apertura = () => ({ nome: 'Com\'era all\'apertura', stato: storia.passi[0], fissa: true });
+let versioniViste = [];
+function elencoVersioni() {
+  // I pulsanti restano gli stessi finché non cambia l'elenco: ricrearli mentre si preme farebbe perdere il clic.
+  const ora = [versioni, confronto, storia.passi[0]];
+  if (versioniViste.length && ora.every((x, i) => x === versioniViste[i])) { if (confronto !== null) $('versioni').children[confronto].lastChild.replaceWith(differenzeDa([apertura(), ...versioni][confronto])); return; }
+  versioniViste = ora;
+  $('versioni').replaceChildren(...[apertura(), ...versioni].map((v, i) => {
+    const b = (t, f) => { const x = el('button', { textContent: t }); x.setAttribute('aria-label', `${t}: ${v.nome}`); x.onclick = f; return x; };
+    return el('li', {}, el('div', { textContent: v.nome + (v.fissa ? '' : ' · ' + data(v.creata)) }), b(confronto === i ? 'Chiudi' : 'Confronta', () => { confronto = confronto === i ? null : i; elencoVersioni(); }), ' ',
+      b('Riprendi', () => { if (!libero()) return; confronto = null; esegui(d => { const r = Editor.riprendi(v.stato, d); if (!Editor.differenze(d, r).length) return false; for (const k in d) delete d[k]; Object.assign(d, r); }); }),
+      ...(v.fissa ? [] : [' ', b('Elimina', () => { confronto = null; versioni = versioni.filter(k => k !== v); disegna(); })]),
+      ...(confronto === i ? [differenzeDa(v)] : []));
+  }));
+  $('riga-versioni').hidden = !versioni.length;
+}
+function differenzeDa(v) {
+  const r = Editor.differenze(v.stato, storia.stato); if (!r.length) return el('p', { textContent: 'Nessuna differenza rispetto a ora.' });
+  return el('ul', { className: 'differenze' }, ...r.map(d => {
+    if (!d.id) return el('li', { textContent: d.testo }); const b = el('button', { textContent: d.testo });
+    b.onclick = () => { if (!libero()) return; pianoID = storia.stato.edifici.flatMap(e => e.piani).find(f => f.stanze.some(s => s.superfici.some(k => k.id === d.id)))?.id ?? pianoID; seleziona([d.id]); disegna(); }; return el('li', {}, b);
+  }));
+}
+$('conserva').onclick = () => { if (!libero()) return; versioni = [...versioni, { nome: $('nome-versione').value.trim() || `Versione ${versioni.length + 1}`, creata: Math.floor(Date.now() / 1000), stato: storia.stato }]; $('nome-versione').value = ''; disegna(); };
+
+for (const b of document.querySelectorAll('[data-strumento]')) b.onclick = () => { strumento = b.dataset.strumento; primo = null; disegna(); };
+// Trascinamento in pianta. Prima di lasciare non cambia nulla: si vede soltanto un'anteprima.
+const mondo = e => { const q = new DOMPoint(e.clientX, e.clientY).matrixTransform($('pianta').getScreenCTM().inverse()); return Logica.gira(-gradiOra())([q.x, q.y]); };
+const cm = v => `${Math.round(v * 100)} cm`;
+function fineMossa() { mossa = null; $('stato').textContent = ''; disegna(); }
+// Quanto si è mosso davvero ciò che si è mosso di più.
+const strada = (prima, dopo, ids) => Math.max(0, ...(ids || []).map(id => { const a = Logica.trova(prima, id).trasformata, b = Logica.trova(dopo, id).trasformata; return Math.hypot(b[12] - a[12], b[14] - a[14]); }));
+function applicaMossa(d) {
+  const prima = storia.stato; let mossi; esegui(q => mossi = Editor.sposta(q, selezione(), d)); if ($('stato').textContent) return;
+  $('aiuto2d').textContent = mossi ? `Spostato di ${cm(strada(prima, storia.stato, mossi))}. Pavimento e area non cambiano.` : 'Non si è spostato nulla: una porta scorre solo lungo il suo muro.';
+}
+$('pianta').addEventListener('pointerdown', e => {
+  const id = e.target.dataset?.id; if (strumento !== 'sposta' || inSezione || mossa || !id || e.button || !libero()) return;
+  e.preventDefault(); $('pianta').focus({ preventScroll: true }); if (!selezione().includes(id)) { seleziona([id]); disegna(); }
+  mossa = { dito: e.pointerId, da: mondo(e), x: e.clientX, y: e.clientY, delta: null }; try { $('pianta').setPointerCapture(e.pointerId); } catch {}
+});
+$('pianta').addEventListener('pointermove', e => {
+  if (mossa?.dito !== e.pointerId || !mossa.delta && Math.hypot(e.clientX - mossa.x, e.clientY - mossa.y) < 4) return;
+  const q = mondo(e), d = [q[0] - mossa.da[0], q[1] - mossa.da[1]], c = $('calamita').checked && !e.altKey ? Editor.calamita(storia.stato, selezione(), d, Math.min(0.15, 14 / $('pianta').getScreenCTM().a)) : { delta: d, guide: [], punto: null }, p = structuredClone(storia.stato);
+  let mossi; try { mossi = Editor.sposta(p, selezione(), c.delta); mossa.delta = c.delta; $('stato').textContent = ''; } catch (x) { mossa.delta = [0, 0]; c.guide = []; c.punto = null; $('stato').textContent = x.message; }
+  pianta(p, p.edifici.flatMap(k => k.piani).find(f => f.id === pianoID), c); $('aiuto2d').textContent = `Spostamento ${cm(strada(storia.stato, p, mossi))}${c.punto ? ', angolo unito' : c.guide.length ? ', allineato' : ''}`;
+});
+$('pianta').addEventListener('pointerup', e => { if (mossa?.dito !== e.pointerId) return; const d = mossa.delta, errore = $('stato').textContent; fineMossa(); if (errore) $('stato').textContent = errore; else if (d) applicaMossa(d); });
+$('pianta').addEventListener('pointercancel', e => { if (mossa?.dito === e.pointerId) fineMossa(); });
+$('pianta').addEventListener('keydown', e => {
+  if (e.key === 'Escape' && mossa) return fineMossa();
+  const v = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!v || mossa || strumento !== 'sposta' || inSezione || !scelta || e.metaKey || e.ctrlKey) return;
+  e.preventDefault(); if (libero()) applicaMossa(Logica.gira(-gradiOra())(v.map(k => k * (e.shiftKey ? 0.1 : 0.01))));
+});
+$('pianta').addEventListener('click', e => {
+  if (strumento !== 'taglio' || inSezione) return;
+  if (!$('pianta').hasAttribute('viewBox')) { $('stato').textContent = 'Su questo piano non c\'è ancora nulla: scegline un altro per tracciare il taglio.'; return; }
+  const q = mondo(e);
+  if (!primo) { primo = q; disegna(); $('aiuto2d').textContent = 'Ora tocca il secondo punto.'; return; }
+  if (Math.hypot(q[0] - primo[0], q[1] - primo[1]) < 0.3) { $('stato').textContent = 'I due punti sono troppo vicini.'; return; }
+  linea = { A: primo, B: Editor.raddrizza(storia.stato, pianoID, primo, q) }; scarto = 0; verso = 1; primo = null; strumento = 'scegli'; $('direzione').value = 'mano'; inSezione = true; $('stato').textContent = ''; disegna();
+});
+$('direzione').onchange = () => { linea = null; disegna(); };
+$('traccia').onclick = () => { if (!inPianta()) return; inSezione = false; strumento = 'taglio'; primo = null; disegna(); };
+$('posizione').oninput = e => { scarto = +e.target.value; sezione(storia.stato); }; $('giralato').onclick = () => { verso = -verso; disegna(); };
+$('oltre').onchange = $('sezione-tutti').onchange = () => disegna();
+// In pianta resta scelto solo ciò che si vede: si va sul piano dell'elemento principale.
+function inPianta() {
+  if (!scelta) return true; const di = id => storia.stato.edifici.flatMap(e => e.piani).find(f => f.stanze.some(s => s.superfici.some(k => k.id === id)))?.id, f = di(scelta), restano = selezione().filter(id => di(id) === f);
+  if (restano.length < selezione().length && !libero()) return false;
+  pianoID = f ?? pianoID; seleziona(restano); return true;
+}
+const vai = (tre, sez) => { if (!tre && !sez && !inPianta()) return; in3d = tre; inSezione = sez; if (tre || sez) { primo = null; if (strumento === 'sposta' || strumento === 'taglio') strumento = 'scegli'; } disegna(); };
+$('piani').onchange = e => { if (!libero()) { e.target.value = pianoID; return; } pianoID = e.target.value; seleziona([]); primo = null; disegna(); };
+$('vista-2d').onclick = () => vai(false, false); $('vista-3d').onclick = () => vai(true, false); $('vista-sezione').onclick = () => vai(false, true);
+for (const b of document.querySelectorAll('[data-camera]')) b.onclick = () => { telecamera = b.dataset.camera; disegna(); vista?.vai(telecamera); };
+for (const b of document.querySelectorAll('[data-passo]')) b.onclick = () => ({ avanti: () => vista?.passo(0.5, 0), indietro: () => vista?.passo(-0.5, 0), 'gira-sinistra': () => vista?.ruota(80, 0), 'gira-destra': () => vista?.ruota(-80, 0) })[b.dataset.passo]();
+$('aspetto').onchange = $('tutti-piani').onchange = () => disegna(); $('taglio').oninput = () => vista && taglia();
+const modello = (p = storia.stato) => Solido.pezzi(p, pianiScelti(p), { oggetti: livelli.oggetti }).filter(k => visto(k.tipo));
+// Con i nomi spenti le stanze escono numerate: il nome sta anche dentro i modelli, non solo sul disegno.
+const daConsegnare = () => { if (livelli.nomi) return storia.stato; const p = structuredClone(storia.stato); Logica.stanze(p).forEach((s, i) => { s.nome = `Stanza ${i + 1}`; }); return p; };
+const esporta3d = (f, est, tipo) => { try { const p = daConsegnare(), d = f(p, modello(p)); esporta(() => scarica(d, nomeFile() + est, tipo)); } catch (e) { $('stato').textContent = e.message; } };
+$('glb').onclick = () => esporta3d(Solido.glb, '.glb', 'model/gltf-binary');
+$('obj').onclick = () => esporta3d(Solido.obj, '.obj', 'model/obj');
+$('stl').onclick = () => esporta3d(Formati.stl, '.stl', 'model/stl');
+$('ply').onclick = () => esporta3d(Formati.ply, '.ply', 'application/octet-stream');
+$('ifc').onclick = () => esporta3d(Formati.ifc, '.ifc', 'application/x-step');
+// Nome, provenienza e limiti: accompagnano ogni immagine, che da sola passerebbe per un rilievo certo.
+function didascalia(piani, ...altro) {
+  return [storia.stato.nome, piani.map(f => f.nome).join(', '), storia.stato.dimostrativa && 'DATI DIMOSTRATIVI', 'rilievo indicativo, non catastale', ...altro].filter(Boolean).join(' · ');
+}
+function aCapo(testo, largo, misura) {
+  const righe = ['']; for (const w of testo.split(' ')) { const r = (righe.at(-1) + ' ' + w).trim(); if (misura(r) > largo && righe.at(-1)) righe.push(w); else righe[righe.length - 1] = r; }
+  return righe;
+}
+const scelti = ids => storia.stato.edifici.flatMap(e => e.piani).filter(f => ids.includes(f.id));
+// La pianta come si vede, con i colori della carta e senza dipendere da questa pagina. In scala 1:50.
+function figura() {
+  const g = $('pianta').cloneNode(true), b = $('pianta').viewBox.baseVal; if (!b.width) throw new Error('Su questo piano non c\'è ancora nulla da esportare.');
+  for (const a of ['id', 'style', 'role', 'aria-label']) g.removeAttribute(a);
+  g.removeAttribute('class'); g.removeAttribute('tabindex'); for (const e of g.querySelectorAll('.presa,.guida,.guida-punto')) e.remove(); for (const e of g.querySelectorAll('[data-id]')) e.removeAttribute('data-id');
+  for (const e of g.querySelectorAll('.scelto')) e.classList.remove('scelto');
+  // Le misure stanno anche nei titoli che compaiono passando il mouse.
+  if (!livelli.misure) for (const t of g.querySelectorAll('title')) t.textContent = t.textContent.replace(/ [\d.,]+ m × [\d.,]+ m$/, '');
+  const piano = scelti(inSezione ? pianiSezione(storia.stato) : [pianoID]), chi = inSezione ? didascalia(piano, 'sezione verticale', 'muri senza spessore', 'soffitto non rilevato', g.querySelector('.oggetto,.scala') && 'mobili e scale schematici') : didascalia(piano, Logica.nord(piano[0]?.orientamento));
+  // L'avvertenza deve stare tutta nel foglio, anche se la pianta è stretta: si va a capo.
+  const righe = aCapo(chi, b.width - 0.3, r => r.length * 0.095), piede = 0.2 + righe.length * 0.22;
+  g.setAttribute('xmlns', NS); g.setAttribute('viewBox', `${b.x} ${b.y} ${b.width} ${b.height + piede}`); g.setAttribute('width', b.width * 20 + 'mm'); g.setAttribute('height', (b.height + piede) * 20 + 'mm');
+  const stile = svg('style', {}, `svg{font-family:Helvetica,Arial,sans-serif}.pavimento{fill:#f6f7f5;stroke:#bbb;stroke-width:.02}.muro{stroke:#1d2422;stroke-width:.1}.perimetrale{stroke-width:.18}.portante{stroke-width:.26}.porta{stroke:#c77b1e;stroke-width:.14}.finestra{stroke:#2f8fd0;stroke-width:.14}.apertura{stroke:#fff;stroke-width:.12}.oggetto{fill:none;stroke:#5d6864;stroke-width:.02}.scala{fill:none;stroke:#8a4bbd;stroke-width:.02}.scala.freccia{stroke-width:.04}.parziale{stroke-dasharray:.08 .06}.freccianord{fill:none;stroke:#c0392b;stroke-width:.04}.nota{fill:#0b6e5b}.linea-taglio{fill:none;stroke:#c0392b;stroke-width:.03;stroke-dasharray:.3 .08 .06 .08}.punta{stroke-dasharray:none;stroke-width:.05}.oltre,.tagliato{fill:none;stroke-linecap:round;stroke-linejoin:round}.oltre polygon{fill:#fff;stroke:#fff;stroke-width:.01}.oltre polyline{stroke:#9aa5a1;stroke-width:.015}.oltre.finestra polygon{fill:#e3f0fa}.oltre.porta polygon{fill:#f6ead9}.tagliato{stroke:#1d2422;stroke-width:.07}.tagliato.perimetrale{stroke-width:.11}.tagliato.portante{stroke-width:.15}.tagliato.porta{stroke:#c77b1e}.tagliato.finestra{stroke:#2f8fd0}.tagliato.oggetto,.tagliato.scala{stroke-width:.03;stroke:#5d6864}.livello{fill:none;stroke:#9aa5a1;stroke-width:.012;stroke-dasharray:.1 .06}text{fill:#1d2422;text-anchor:middle}.quota{font-size:.18px;fill:#5d6864}.nome{font-size:.26px}.piede{font-size:.16px;text-anchor:start}`);
+  g.prepend(svg('title', {}, chi), stile, svg('rect', { x: b.x, y: b.y, width: b.width, height: b.height + piede, fill: '#fff' }));
+  righe.forEach((r, i) => g.append(svg('text', { x: b.x + 0.15, y: b.y + b.height + 0.2 + i * 0.22, class: 'piede' }, r)));
+  return { testo: '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(g).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, ' '), largo: b.width, alto: b.height + piede };
+}
+const nomePiano = () => in3d && pianiScelti(storia.stato).length > 1 ? nomeFile() : nomeFile() + '-' + (inSezione && $('sezione-tutti').checked ? 'sezione' : inSezione ? 'sezione-' + pianoOra()?.nome.replace(/[^\p{L}\p{N}]+/gu, '-') : $('piani').selectedOptions[0]?.textContent.replace(/[^\p{L}\p{N}]+/gu, '-') || 'piano');
+async function immagine(tipo = 'image/png') {
+  const c = document.createElement('canvas'), x = c.getContext('2d'); let da;
+  if (in3d && vista) {
+    const v = modello(); if (!v.length) throw new Error('Su questo piano non c\'è ancora nulla da esportare.');
+    vista.adesso(); da = $('tela'); const q = Math.max(12, da.width / 70), font = `${q}px Helvetica, Arial, sans-serif`; x.font = font;
+    const righe = aCapo(didascalia(scelti(pianiScelti(storia.stato)), 'muri senza spessore', v.some(k => k.tipo === 'scala') && 'scale schematiche'), da.width - 2 * q, r => x.measureText(r).width);
+    c.width = da.width; c.height = Math.round(da.height + q * (1.4 * righe.length + 1));
+    const stile = getComputedStyle($('tela')); x.fillStyle = stile.backgroundColor; x.fillRect(0, 0, c.width, c.height); x.drawImage(da, 0, 0);
+    x.font = font; x.fillStyle = stile.color; righe.forEach((r, i) => x.fillText(r, q, da.height + q * (1.4 * i + 1.2)));
+  }
+  else {
+    // 120 punti al metro, entro ciò che Safari su iPhone sa disegnare.
+    const f = figura(), k = Math.min(120, 4000 / Math.max(f.largo, f.alto)); c.width = Math.round(f.largo * k); c.height = Math.round(f.alto * k);
+    da = new Image(); const u = URL.createObjectURL(new Blob([f.testo], { type: 'image/svg+xml' }));
+    try { da.src = u; await da.decode(); } finally { URL.revokeObjectURL(u); }
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(da, 0, 0, c.width, c.height);
+  }
+  const b = await new Promise(r => c.toBlob(r, tipo, 0.92)); if (!b) throw new Error('Il browser non ha creato l\'immagine.'); return b;
+}
+const prova = f => async () => { try { await f(); } catch (e) { $('stato').textContent = 'File non creato: ' + e.message; } };
+$('csv').onclick = prova(() => esporta(() => scarica(Logica.csv(storia.stato), nomeFile() + '.csv', 'text/csv')));
+$('svg').onclick = prova(() => { const f = figura(); esporta(() => scarica(f.testo, nomePiano() + '.svg', 'image/svg+xml')); });
+// Il nome si decide prima: mentre l'immagine si prepara si può cambiare vista.
+const immagineIn = (tipo, est) => prova(async () => { const nome = nomePiano() + (in3d ? '-3D' : '') + est, b = await immagine(tipo); esporta(() => scarica(b, nome, tipo)); });
+$('png').onclick = immagineIn('image/png', '.png'); $('jpeg').onclick = immagineIn('image/jpeg', '.jpg');
+const passo = k => { if (!libero()) return; storia[k](); disegna(); };
+$('annulla').onclick = () => passo('annulla'); $('ripeti').onclick = () => passo('ripeti');
+$('html').onclick = () => esporta(() => { 
+  const con = $('con-versioni').checked; scarica(Logica.inserisci(ORIGINALE, storia.stato, con ? versioni : []), nomeFile() + '.html', 'text/html'); salvato = storia.stato; if (con || !versioni.length) versioniSalve = versioni; bozza(); segnala();
+  return versioni.length && !con ? 'Le versioni conservate non sono nella copia.' : '';
+});
+$('json').onclick = () => esporta(() => scarica(JSON.stringify(storia.stato, null, 2), nomeFile() + '.json', 'application/json'));
+livelli.taglio = true;
+for (const k in livelli) $(k + '-livello').onchange = e => {
+  if (!e.target.checked && !libero()) { e.target.checked = true; return; }
+  livelli[k] = e.target.checked; if (selezione().some(id => !visto(Logica.trova(storia.stato, id).tipo))) seleziona(selezione().filter(id => visto(Logica.trova(storia.stato, id).tipo))); disegna(); // Ciò che non si vede non resta scelto.
+};
+addEventListener('keydown', e => {
+  if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  e.preventDefault(); passo(e.shiftKey ? 'ripeti' : 'annulla');
+});
+addEventListener('input', () => storia && segnala());
+addEventListener('beforeunload', e => { if (storia && !tuttoSalvo()) e.preventDefault(); });
+// Safari su iPhone non mostra l'avviso di chiusura: si conserva una bozza nel browser.
+addEventListener('pagehide', bozza);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { document.activeElement?.blur?.(); bozza(); } });
+function offriBozza() {
+  let b, v; try { b = JSON.parse(localStorage.getItem(chiave)); v = JSON.parse(localStorage.getItem(chiave + '-versioni')); } catch {}
+  // Si aggiungono solo le versioni che il file non ha, con il nord del file: se è stato tolto non deve rientrare da qui.
+  try { v = v.map(k => ({ ...k, stato: Logica.conNordDi(k.stato, storia.stato) })).filter(k => !versioni.some(f => f.nome === k.nome && f.creata === k.creata)); } catch { v = null; }
+  if (!v?.length) v = null;
+  if (!b?.edifici) { if (!v) return; b = storia.stato; }
+  try { b = Logica.conNordDi(b, storia.stato); } catch { return; }
+  if (!v && JSON.stringify(b) === JSON.stringify(storia.stato)) return;
+  const via = () => { try { localStorage.removeItem(chiave); localStorage.removeItem(chiave + '-versioni'); } catch {} $('bozza').hidden = true; };
+  $('bozza').hidden = false;
+  $('ripristina').onclick = () => { if (v) versioni = [...versioni, ...v].sort((a, c) => a.creata - c.creata); if (JSON.stringify(b) !== JSON.stringify(storia.stato)) storia.modifica(d => { for (const k in d) delete d[k]; Object.assign(d, b); }); via(); disegna(); };
+  $('elimina').onclick = via;
+}
+try { const p = Logica.estrai(ORIGINALE); if (!p.edifici) throw new Error('Questo file non contiene un rilievo'); storia = new Logica.Cronologia(p); salvato = storia.stato; versioni = versioniSalve = Logica.versioni(ORIGINALE); $('con-versioni').checked = versioni.length > 0; chiave = `pianta-${p.id}-${p.revisione}`; disegna(); offriBozza(); }
+catch (e) { $('stato').textContent = e.message; }
+</script></body></html>

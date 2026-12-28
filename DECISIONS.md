@@ -1,0 +1,15 @@
+# Decisioni (ADR)
+- 2026-12-24: sviluppo da zero, senza il prototipo Pianta 0.5, su richiesta dell'utente.
+- RoomPlan come primo motore: pareti e aperture parametriche subito. La copertura con mesh si aggiunge accanto.
+- JSON e cartelle invece di SQLite: formato aperto e scritture atomiche, sufficiente per rilievi singoli.
+- Studio senza librerie finché resta 2D.
+- 2026-12-24: esaminato room-scanner di PatrickFanella (GPL-3.0 o successiva). Riprese solo le idee di misure separate ed esportazioni PDF, DXF e USDZ; nessun codice copiato.
+- DXF in formato R12 e in millimetri: lo leggono quasi tutti i CAD. Le unità sono scritte in un commento perché R12 non ha un campo apposito.
+- 2026-12-25: lo spessore di un muro è un dato del piano, con origine e rivestimenti, separato dalla distanza fra le facce. Lo stesso muro può avere spessori diversi a piani diversi, per esempio perché isolato: la 0.18 proponeva di copiare il valore da un piano all'altro.
+- 2026-12-25: il nord nelle copie condivise è solo un angolo, acceso in partenza e disattivabile. Le letture restano sul telefono. Nel DXF le coordinate non girano, per restare confrontabili con gli altri file.
+- 2026-12-25: gli eliminati stanno in un file a parte e non creano versioni, così una copia aperta nel browser può rientrare senza conflitti.
+- 2026-12-26: il panorama del diorama non viene da Google Maps: le sue condizioni vietano di conservare le immagini e di ricavarne modelli del terreno, e il servizio ufficiale richiede una chiave. Anche le ortofoto AGEA hanno una licenza d'uso ristretta. Si usano Sentinel-2 cloudless 2017 di EOX (CC BY 4.0) e le altitudini Terrain Tiles, scaricate a riquadri larghi circa 50 km perché la richiesta non indichi la casa.
+- 2026-12-26: la pianta entra nella configurazione della plancia e non in `www/` di Home Assistant, che si legge senza accesso anche da fuori.
+- 2026-12-26: la casa in 3D sta su una foto dall'alto di MapKit stesa sotto il modello, non dentro la mappa 3D di Apple: MapKit non permette di aggiungere modelli 3D con API pubbliche. La foto è intera, con il marchio di Apple, e non si conserva. Il paesaggio lontano viene da Sentinel-2 e Terrain Tiles, come nel diorama.
+- 2026-12-26: collocando la casa sulla mappa non si salva un secondo angolo: il giro diventa il nord indicato a mano. Le letture della bussola restano, così un disaccordo si vede.
+- 2026-12-26: "Allinea piani" non dà per buona la prima rampa vicina, che in una scala a due rampe può essere l'altra: prova più posizioni e sceglie quella in cui coincidono più muri e scale.

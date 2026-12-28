@@ -1,0 +1,21 @@
+.DS_Store
+.build/
+DerivedData/
+build*/
+Pianta.xcodeproj/
+xcuserdata/
+*.xcuserstate
+Locale.xcconfig
+node_modules/
+# Rilievi e dati privati: mai nel repository
+Rilievi/
+*.pianta
+*.m4a
+# Credenziali
+*.p8
+*.p12
+*.mobileprovision
+.env*
+Locale.env
+Locale.diorama.json
+build-testflight/
