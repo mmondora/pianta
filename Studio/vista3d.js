@@ -23,7 +23,7 @@ function Vista3D(tela, quandoTocca) {
   const costruisci = () => {
     const pieni = [], chiari = [], linee = [], scuro = matchMedia('(prefers-color-scheme: dark)').matches, tratto = scuro ? [0.85, 0.9, 0.88, 1] : [0.15, 0.2, 0.18, 1];
     for (const k of v) {
-      let col = Solido.COLORI[k.tipo]; if (k.ruolo) col = k.ruolo === 'portante' ? [0.72, 0.55, 0.45, 1] : [0.72, 0.76, 0.72, 1];
+      let col = Solido.COLORI[k.tipo]; if (k.ruolo) col = k.ruolo.includes('portante') ? [0.72, 0.55, 0.45, 1] : [0.72, 0.76, 0.72, 1];
       if (scelto.includes(k.id)) col = [0.05, 0.62, 0.5, Math.max(col[3], 0.6)];
       if (modo === 'trasparente' && k.tipo !== 'pavimento') col = [col[0], col[1], col[2], Math.min(col[3], 0.3)];
       if (modo !== 'fili' || scelto.includes(k.id)) for (const [a, b, c] of k.triangoli) {

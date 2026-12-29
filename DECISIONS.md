@@ -14,3 +14,6 @@
 - 2026-12-26: collocando la casa sulla mappa non si salva un secondo angolo: il giro diventa il nord indicato a mano. Le letture della bussola restano, così un disaccordo si vede.
 - 2026-12-26: "Allinea piani" non dà per buona la prima rampa vicina, che in una scala a due rampe può essere l'altra: prova più posizioni e sceglie quella in cui coincidono più muri e scale.
 - 2026-12-29: il DXF di tutto il rilievo tiene i piani uno sull'altro alla loro quota, con livelli per piano, e non affiancati: così le parti in verticale si corrispondono e nel CAD si accende un piano alla volta. Chi vuole una pianta sola usa il file del piano.
+- 2026-12-29: i simulatori e le modifiche si fanno in app native che usano lo stesso nucleo Swift, su iPhone e su Mac; l'HTML serve a guardare. Scelta dell'utente: evita di scrivere due volte il motore. L'editor nel browser resta finché l'app per Mac non fa le stesse cose.
+- 2026-12-29: il progetto si condivide con un file unico e non con la cartella di Copia dei dati, che contiene tutto, né con iCloud: l'utente non vuole sincronizzazione. Autore unico del rilievo; proposte di modifica rimandate.
+- 2026-12-29: lo stato della condivisione sta in un file a parte, così il formato del rilievo non cambia e i progetti esistenti restano validi.

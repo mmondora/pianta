@@ -57,6 +57,23 @@ public enum Dimostrativa {
         return Proprieta(nome: "Prova stanza da dividere", dimostrativa: true, modificata: s.acquisita, edifici: [Edificio(nome: "Casa", piani: [Piano(nome: "Piano terra", indice: 0, quota: 0, stanze: [s])])])
     }
 
+    /// Dati SIMULATI: due piani di due stanze. La porta fra le stanze si vede da tutti e due i lati; al piano terra ce n'è una verso l'esterno e un varco largo.
+    public static func infissi() -> Proprieta {
+        func sup(_ ax: Double, _ az: Double, _ bx: Double, _ bz: Double, _ y: Double, _ tipo: TipoSuperficie, h: Double) -> Superficie {
+            Superficie(tipo: tipo, larghezza: hypot(bx - ax, bz - az), altezza: h, trasformata: Trasformata(rotazioneY: -atan2(bz - az, bx - ax), x: (ax + bx) / 2, y: y + (tipo == .finestra ? 0.9 : 0) + h / 2, z: (az + bz) / 2))
+        }
+        func piano(_ nome: String, _ i: Int, _ y: Double) -> Piano {
+            func stanza(_ n: String, _ x0: Double, _ x1: Double, _ aperture: [Superficie]) -> Stanza {
+                let g = [(x0, 0.0), (x1, 0.0), (x1, 4.0), (x0, 4.0)], muri = g.indices.map { k in sup(g[k].0, g[k].1, g[(k + 1) % 4].0, g[(k + 1) % 4].1, y, .muro, h: 2.7) }
+                return Stanza(nome: n, acquisita: Date(timeIntervalSince1970: 1_700_000_000), superfici: muri + aperture + [.pavimento(g.map { Punto($0.0, y, $0.1) }, provenienza: .osservato)])
+            }
+            let fuori = i == 0 ? [sup(1, 4, 1.9, 4, y, .porta, h: 2.1)] : [], varco = i == 0 ? [sup(5.5, 4, 8, 4, y, .apertura, h: 2.2)] : []
+            return Piano(nome: nome, indice: i, quota: y, stanze: [stanza("Soggiorno", 0, 4, [sup(1, 0, 2.2, 0, y, .finestra, h: 1.2), sup(4, 1.5, 4, 2.3, y, .porta, h: 2.1)] + fuori),
+                stanza("Studio", 4.1, 9, [sup(6, 0, 7.2, 0, y, .finestra, h: 1.2), sup(4.1, 1.5, 4.1, 2.3, y, .porta, h: 2.1)] + varco)])
+        }
+        return Proprieta(nome: "Prova infissi", dimostrativa: true, modificata: Date(timeIntervalSince1970: 1_700_000_000), edifici: [Edificio(nome: "Casa", piani: [piano("Piano terra", 0, 0), piano("Primo piano", 1, 3)])])
+    }
+
     /// Dati SIMULATI: due piani con un muro centrale. Sopra è spesso 40 cm; sotto le stanze si toccano e una comprende un pezzo di un'altra.
     public static func muroCentrale() -> Proprieta {
         func muro(_ ax: Double, _ az: Double, _ bx: Double, _ bz: Double, _ tipo: TipoSuperficie = .muro, h: Double = 2.7, y: Double = 0, _ r: RuoloMuro? = nil) -> Superficie {

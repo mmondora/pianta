@@ -63,6 +63,11 @@ Dalla più vecchia. L'ultima colonna dice dove sono finite: le sigle sono in SEM
 | 2026-12-29 | Esporta in dxf deve essere per piano o per tutto il rilievo, tetto compreso. | R53 |
 | 2026-12-29 | Vorrei anche poter rinominare il progetto. | R54 |
 | 2026-12-29 | Voglio poter anche collocare le fonti di calore e il tipo. Come possiamo identificare la stratigrafia dei muri ? | R55; M9, M10, M11 |
+| 2026-12-29 | Voglio aggiungere anche queste funzionalità. Fai brainstorming su questo prompt e facciamo le considerazioni. (testo in fondo, «Simulazioni») | in progettazione, ROADMAP.md tappa 8 |
+| 2026-12-29 | Si. I simulatori devono essere disponibili per tutti come strumenti ma lasciare sui dati specifici, che non devono essere pubblici. Ogni progetto però può essere shared con un altra app pianta ( che però non ha dei sync in tempo reale ma deve riportare la versione ) | in progettazione, ROADMAP.md tappa 9 |
+| 2026-12-29 | a. ( metti in roadmap il fatto di fare c delle pull request oppure lo share di simulatori dati e risultati ) | ROADMAP.md tappe 9 e 10; a: il rilievo ha un solo autore, chi lo riceve crea scenari |
+| 2026-12-29 | Perché in 2 non si può fare anche una mac app e usare il codice mobile ? Html per vedere, app mac iOS per modificare | ROADMAP.md tappa 8; ordine approvato |
+| 2026-12-29 | Altra funzionalità. I dxf possono essere importati per formare il piano, o anche possono essere fotografati i piani ed estratti i dxf per il progetto | ROADMAP.md tappa 11, da progettare |
 
 ## Prompt iniziale, 24 dicembre 2026
 Superato in un punto: il prototipo 0.5 è stato abbandonato e l'app è ripartita da zero ("Lascia perdere il prototipo, inizia.").
@@ -148,4 +153,67 @@ Esegui test automatici per geometria, trasformazioni, cambio di piano, riapertur
 Ordine di sviluppo: audit e prima build, prova completa di due stanze, guida sulle superfici mancanti, fusione multipiano ed esterni, web editor e condivisione, riconoscimento semantico e impianti, reti e sensori, ricostruzione fotorealistica e acquisizione Mac, analisi avanzate. Mantieni una versione funzionante per ogni traguardo.
 
 Non attivare servizi a pagamento, inviare dati privati a terzi, pubblicare o effettuare azioni distruttive senza autorizzazione. Non richiedere conferme per le normali scelte tecniche. Non limitarti al piano. […]
+````
+
+## Simulazioni, 29 dicembre 2026
+Senza gli allegati e il caso privato di collaudo, che descrivono una casa vera.
+
+````
+document:
+Mappa | Digital twin e simulazioni ambientali
+
+Agisci come responsabile tecnico del mio progetto Mappa, precedentemente chiamato Pianta. Implementa le modifiche nel repository attivo. Voglio aprire una casa già rilevata, scegliere una stanza e rispondere a domande concrete. Quanto sole entra alle 17 di agosto? Quanto cambia il raffrescamento se chiudo le veneziane? Che aria respiriamo dopo otto ore in camera? Dove conviene mettere il secondo access point?
+
+Lavora fino a ottenere una versione integrata, avviabile e verificata. Scrivi codice, esegui le prove, correggi gli errori e aggiornami sui risultati. Un piano di sviluppo da solo non basta.
+
+1. Parti dall’app che uso
+
+Leggi AGENTS.md, documentazione, stato Git e struttura reale. Individua il modello persistente, importatori, editor, selezione, livelli, coordinate, viewer 2D/3D, esportazione e test. Se esistono ancora, esamina LEGGIMI.txt, Studio-source, Studio.html, WiFi.swift e il target Xcode. Modifica i sorgenti e rigenera gli artefatti con la procedura del progetto. Dai precedenza al codice attuale. Preserva le modifiche locali e non reinstallare Pianta 0.5.
+
+L’iPhone acquisisce geometrie, fotografie, annotazioni e misure consentite. Il browser è l’ambiente principale per editare, simulare, confrontare ed esportare. Mantieni l’uso da Safari su iPhone e Mac, Chrome desktop e la copia HTML offline. Nessun caricamento di planimetrie, coordinate o dati di rete verso servizi esterni senza autorizzazione. Non pubblicare né fare push. Non inserire dati di casa nel repository o nelle demo pubbliche.
+
+[allegati privati]
+
+Sono pagine di download, non URL dei file grezzi. Verifica contenuto e formato prima dell’importazione. Se manca l’accesso, prosegui con un modello sintetico a più piani e prepara l’importazione locale. Il prototipo mostra l’esperienza attesa e contiene ipotesi semplificate. Verifica i calcoli indipendentemente. Evita iframe separati, geometrie duplicate e dipendenze dai nomi delle stanze. Ogni edificio acquisito con Mappa deve poter usare lo stesso motore.
+
+2. Esperienza desiderata
+
+Aggiungi «Simula» accanto alle modalità esistenti. Mantieni la stessa inquadratura, piano e selezione durante il passaggio. Su desktop usa una grande vista centrale con livelli e pannello proprietà. Su telefono usa pannello inferiore richiudibile. Tutto in italiano e in unità metriche.
+
+• Offri pianta, 3D orbitabile, sezione verticale e piani esplosi. Permetti di rimuovere visivamente tetto o piani superiori mantenendone gli effetti fisici. Mostra nord, scala e legenda con unità e valori leggibili anche senza colori.
+• Offri cursore data e ora locale, riproduzione delle 24 ore, passi da 15 minuti, alba e tramonto, meteo impostabile, occupazione e profili feriale/festivo. Scorrere avanti o indietro deve dare risultati riproducibili.
+• Toccando un locale mostra grafico giornaliero, picco e ora del picco, apporti e perdite, dati mancanti e interventi da provare. Tocca una finestra per cambiarne vetro o schermatura. Trascina lampade, split, bocchette, access point e sensori con aggancio al piano e quota modificabile.
+• Offri «Duplica scenario», confronto A/B sincronizzato con differenza assoluta e percentuale, salvataggio, ripristino e annullamento. Se A vale zero non mostrare percentuali ingannevoli. Le modifiche di scenario non devono alterare il rilievo.
+• Fai distinguere dati misurati, dichiarati, derivati, ipotizzati e simulati. Evidenzia le zone ricostruite con tratteggio. Per le ipotesi importanti mostra l’effetto di un intervallo plausibile. Evita precisione numerica fittizia.
+
+3. Modello comune e motore
+
+Estendi gli oggetti esistenti con ID stabili e schema versionato. Aggiungi materiali stratificati, proprietà ottiche e termiche, adiacenze tra zone, aperture, ombreggiamenti, dispositivi, occupanti, serie temporali, sorgente e incertezza per parametro. Gestisci coordinate locali in metri, trasformazione geografica, nord vero, fuso e ora legale. Valida poligoni, sovrapposizioni, vuoti scala, superfici esposte, porte e connessioni verticali. Calcola i volumi sotto falda integrando l’altezza utile sul pavimento. Non confondere gronde, intradosso e altezza interna.
+
+Separa motori numerici, rendering e archiviazione. Usa moduli indipendenti con input comuni, risultati con unità, versione del modello, avvisi e intervallo temporale. Calcola fuori dal thread grafico con worker e cache invalidata dai cambiamenti rilevanti. Annulla calcoli obsoleti. Prevedi un percorso CPU senza WebGPU. Mostra valori medi per stanza quando il modello è zonale. Riserva mappe continue a campioni spaziali realmente calcolati.
+
+4. Simulazioni da implementare
+
+1. Sole e luce. Calcola azimut ed elevazione da posizione e data. Interseca i raggi con falde, aggetti, imbotti, edifici e ostacoli disponibili. Mostra ombra proiettata, percentuale di ciascun vetro al sole e ore di sole diretto. Se manca l’orizzonte dichiaralo e consenti di importare un profilo per azimut. Distingui irraggiamento in W/m², trasmissione solare g e trasmissione visibile. Su una griglia all’altezza del lavoro stima lux naturali e artificiali separati e combinati. Consenti dimmer, flusso, ottica e obiettivi per attività. Etichetta eventuali approssimazioni sulla luce diffusa e sulle riflessioni.
+2. Calore e raffrescamento. Implementa un modello dinamico RC multizona con capacità termiche, trasmissione U×A, scambi tra piani, apporti solari, persone, dispositivi, luci, aria e recupero. Integra con metodo stabile e preriscaldamento numerico. Confronta andamento libero, potenza necessaria al setpoint e andamento con impianto a potenza limitata. Mostra temperatura, ore fuori obiettivo, kW termici e kWh elettrici distinti usando COP/EER modificabili. Verifica la conservazione energetica. Distingui carico sensibile e latente, esplicita ciò che manca.
+3. Aria, CO₂ e umidità. Costruisci una rete di immissioni, estrazioni e trasferimenti tra locali, con porte, scale, VMC, recupero e bypass estivo. Verifica bilanci di massa e mostra squilibri. Usa bilanci transitori per CO₂ e vapore con sorgenti dipendenti dalle persone, docce e cucina. Per finestre aperte usa portate dichiarate o un modello documentato con vento e differenza termica. Distingui aria esterna e ricircolo. Mostra ppm, m³/h, ricambi/ora, umidità relativa, punto di rugiada e rischio superficiale dove è disponibile la temperatura. Frecce solo per flussi calcolati. Separa garage e abitazione. Per la cantina confronta il contenuto di umidità interno ed esterno prima di suggerire l’aerazione.
+4. Wi-Fi. Calcola una griglia per piano e banda 2,4/5/6 GHz. Usa distanza 3D, potenza irradiata, attraversamenti reali di pareti e solai con perdite configurabili per materiale e frequenza. Evita il doppio conteggio delle superfici. Mostra dBm, AP migliore, zone deboli e percentuale coperta alla soglia scelta. Confronta posizioni candidate a parità di numero di AP. Consenti importazione di campioni geolocalizzati e calibrazione con dati di verifica separati. Verifica i limiti delle API iOS, prevedi inserimento manuale e CSV. Non promettere scansioni indisponibili o velocità certe dal solo RSSI.
+5. Energia e costi. Integra nel tempo climatizzazione, ventilatori, illuminazione e carichi. Consenti tariffe orarie e confronto per piano. Calcola picchi contemporanei, evita di sommare picchi di orari diversi. Aggiungi un livello opzionale per il potenziale fotovoltaico sulle falde con area utile, ombre, rendimento e autoconsumo. Per bilanci annuali richiedi un anno meteo e profili adeguati. Supporta CSV ed EPW locali.
+6. Misure reali. Aggiungi importazione CSV/JSON con timestamp, unità e associazione sensore-stanza. Predisponi un adattatore Home Assistant in sola lettura tramite backend locale opzionale, credenziali fuori dal browser e dagli export. Mostra curve misurate e simulate sovrapposte, dati mancanti, ultimo aggiornamento ed errore medio assoluto. Confronta prima e dopo la calibrazione su periodi distinti. Nessun comando automatico agli impianti.
+
+5. [caso privato di collaudo: non sta nel repository]
+
+6. Consegna verificabile
+
+Procedi per incrementi funzionanti. Prima completa il percorso importazione → selezione stanza → simulazione → modifica → confronto → salvataggio e riapertura. Poi completa i motori e gli adattatori. Nessun pulsante fittizio. Se una dipendenza esterna manca continua in locale e indica esattamente il limite.
+
+Prepara quattro confronti richiamabili dal browser.
+
+[i quattro confronti del caso privato: non stanno nel repository]
+
+Verifica con test numerici e di interfaccia. Controlla assenza di sole diretto di notte, ombra di un aggetto noto, equilibrio termico senza sorgenti, soluzione analitica CO₂ a portata costante e nulla, attenuazione attraverso un solaio, conversione di 1 kW per 2 ore in 2 kWh, ora legale, cambio piano, salvataggio e riapertura di progetti precedenti. Prova il flusso da browser desktop e mobile, verifica l’HTML autonomo senza rete. Usa dati sintetici per i test versionati.
+
+Esporta scenari in JSON, serie orarie in CSV e mappe con legenda in PNG o PDF. Escludi realmente dati privati e livelli non selezionati. Documenta formule, ipotesi, limiti e procedura per aggiungere un nuovo motore.
+
+Alla fine avvia la versione locale, dammi URL e comando esatto per riaprirla, indica i file modificati e mostrami i risultati dei quattro confronti. Distingui ciò che hai verificato, ciò che è simulato e ciò che resta da misurare. Se il rilievo non era disponibile identifica esplicitamente le prove sintetiche. Non presentare le stime come progetto impiantistico certificato.
 ````

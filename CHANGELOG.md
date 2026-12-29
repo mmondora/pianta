@@ -1,4 +1,12 @@
 # Modifiche
+## 0.45
+- Progetto condiviso con versione (R58, R59, R60, R61): da Condividi si crea un file `.pianta` per un'altra persona, che lo guarda o ne fa una copia sua, o per un altro proprio dispositivo. Aprendolo si vede versione e differenze prima di confermare; quello di prima si recupera intero. Formato dati invariato (25).
+
+## 0.44
+- Porte e finestre (R56): telaio, vetri, oscuramento, coibentazione e trasmittanza, da indicare una volta per tutte quelle uguali del piano o della casa.
+- Strati del tetto (R57), dalla pagina del tetto, con sei materiali in più.
+- Un muro può essere insieme perimetrale e portante (M15); un comando segna così tutti i perimetrali del piano. Formato dati 25.
+
 ## 0.43
 - Strati dei muri (M9, M10, M11, M12, M13, M14): per ogni muro segnato si elencano materiali e spessori, con l'origine di ognuno. L'app segnala se la somma non torna, stima la dispersione quando i dati bastano e, da anno e spessore, propone i muri diffusi in Italia come ipotesi. Gli stessi strati si possono dare a tutti i muri perimetrali del piano o della casa. I tramezzi si descrivono una volta sola. Se manca un solo spessore l'app dice quanto resta. Formato dati 24.
 

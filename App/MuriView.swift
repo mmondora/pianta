@@ -2,8 +2,8 @@ import PiantaCore
 import SwiftUI
 
 extension RuoloMuro {
-    var colore: Color { self == .portante ? .red : .brown }
-    var spessore: Double { self == .portante ? 8 : 5 }
+    var colore: Color { switch self { case .portante: .red; case .perimetrale: .brown; case .entrambi: .purple } }
+    var spessore: Double { regge ? 8 : 5 }
 }
 
 /// Censimento dei muri perimetrali e portanti, piano per piano, e sovrapposizione dei piani su quei muri.
@@ -70,19 +70,24 @@ struct MuriView: View {
             List {
                 Section {
                     HStack { segno(.perimetrale); Text("Perimetrale"); Spacer(); segno(.portante); Text("Portante") }.font(.callout)
-                    Text((proposti.contains(piano.id) ? "Questa è una proposta: controllala. " : "") + "Tocca un muro per passare da normale a perimetrale a portante.").font(.footnote)
+                    HStack { segno(.entrambi); Text("Perimetrale e portante") }.font(.callout)
+                    Text((proposti.contains(piano.id) ? "Questa è una proposta: controllala. " : "") + "Tocca un muro per cambiarlo: normale, perimetrale, portante, tutti e due.").font(.footnote)
                     if tutti.count > 1 { Toggle("In grigio, i muri degli altri piani", isOn: $altri) }
                 }
                 Section("Su questo piano") {
-                    ForEach(piano.muriMaestri.filter { $0.ruolo == .portante } + piano.muriMaestri.filter { $0.ruolo != .portante }) { m in
+                    ForEach(piano.muriMaestri.filter { !$0.ruolo.esterno } + piano.muriMaestri.filter(\.ruolo.esterno)) { m in
                         VStack(alignment: .leading, spacing: 2) {
-                            LabeledContent(m.ruolo == .portante ? "Portante" : "Perimetrale", value: "\(Disegno.metri(m.lunghezza)) m")
+                            LabeledContent(m.ruolo.nome, value: "\(Disegno.metri(m.lunghezza)) m")
                             if let d = piano.descrizioneSpessore(m) { Text("Spessore: \(d)").font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("spessore-noto") }
                         }
                         Button(piano.indicato(per: m) == nil ? "Indica lo spessore" : "Cambia lo spessore", systemImage: "arrow.left.and.right") { spessore = MuroScelto(piano: piano.id, id: m.id) }.accessibilityIdentifier(m.ruolo == .portante ? "spessore" : "spessore-perimetrale")
                         Button(piano.strati(di: m).map { "Strati: \($0.strati.count)" } ?? "Com'è fatto dentro", systemImage: "square.3.layers.3d") { strati = MuroScelto(piano: piano.id, id: m.id) }.accessibilityIdentifier(m.ruolo == .portante ? "strati" : "strati-perimetrale")
                     }
                     if piano.muriMaestri.isEmpty { Text("Nessun muro segnato.").foregroundStyle(.secondary) }
+                    if piano.muriMaestri.contains(where: { $0.ruolo == .perimetrale }) {
+                        // Quanti reggono la casa lo sa chi ci abita, non l'app: si dice con un tocco, senza ripassarli tutti (M12, M15).
+                        Button("I perimetrali sono anche portanti", systemImage: "square.dashed.inset.filled") { ruoli[piano.id] = (ruoli[piano.id] ?? [:]).mapValues { $0 == .perimetrale ? .entrambi : $0 } }.accessibilityIdentifier("muri-entrambi")
+                    }
                     Button("Ripeti la proposta", systemImage: "wand.and.stars") { ruoli[piano.id] = piano.ruoliProposti; proposti.insert(piano.id) }
                 }
                 Section("Muri non segnati") {
@@ -106,8 +111,8 @@ struct MuriView: View {
 
     private func nord(_ f: UUID) -> Double? { modello.trova(proprietaID)?.nord(su: f)?.gradi }
     private func conteggio(_ f: Piano) -> String {
-        let m = f.muriMaestri, n = m.filter { $0.ruolo == .portante }.count
-        return "Perimetrali: \(m.count - n), portanti: \(n)"
+        let m = f.muriMaestri, n = m.count(where: \.ruolo.regge)
+        return "Perimetrali: \(m.count(where: \.ruolo.esterno)), portanti: \(n)"
     }
 
     private func segno(_ r: RuoloMuro) -> some View { RoundedRectangle(cornerRadius: 2).fill(r.colore).frame(width: 34, height: r.spessore).accessibilityHidden(true) }
@@ -128,7 +133,7 @@ struct MuriView: View {
             return hypot(a.x + t * dx - p.x, a.y + t * dy - p.y)
         }
         guard let m = Disegno(piano).elementi.filter({ $0.superficie.tipo == .muro }).map({ ($0, distanza($0)) }).filter({ $0.1 <= 24 }).min(by: { $0.1 < $1.1 })?.0 else { return }
-        let nuovo: RuoloMuro? = switch m.superficie.ruolo { case nil: .perimetrale; case .perimetrale: .portante; case .portante: nil }
+        let nuovo: RuoloMuro? = switch m.superficie.ruolo { case nil: .perimetrale; case .perimetrale: .portante; case .portante: .entrambi; case .entrambi: nil }
         for id in piano.gemelle(di: m.id) { ruoli[piano.id, default: [:]][id] = nuovo }
     }
 

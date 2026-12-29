@@ -96,6 +96,8 @@ extension Proprieta {
                     .filter { $0.0.gradi > max(10, $0.1) }.max { $0.0.gradi < $1.0.gradi }?.0
                 return m
             }
+            // Un progetto ricevuto non ha le letture: porta solo com'è girato ogni piano.
+            if suo, let o = edifici.flatMap(\.piani).first(where: { $0.id == piano })?.orientamento { return Nord(gradi: o.gradi, errore: o.errore, fonte: o.fonte, suo: o.suo, discordanza: 0) }
         }
         return nil
     }

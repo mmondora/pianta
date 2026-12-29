@@ -13,6 +13,7 @@ struct CondividiView: View {
     @State private var modelli: [UUID: URL] = [:]
     @State private var errori: [String] = []
     @State private var pronto = false
+    @State private var manda = false
     /// Non si ricorda: la posizione si autorizza ogni volta.
     @State private var conPosizione = false
     @State private var mappa: (kml: URL, kmz: URL, geoJSON: URL)?
@@ -25,7 +26,14 @@ struct CondividiView: View {
             if proprieta.dimostrativa { Label("Dati dimostrativi, non misurati", systemImage: "testtube.2") }
             if haNord {
                 Section { Toggle("Nord in alto anche nei file", isOn: $conNord).disabled(!pronto).accessibilityIdentifier("condividi-nord") } footer: {
-                    Text(conNord ? "Nei file entra solo com'è girata la casa\(nord.map { " (\($0.descrizione))" } ?? ""), non dove si trova. Nel DXF c'è una freccia." : "Nei file non c'è alcuna indicazione del nord.")
+                    Text(conNord ? "Nei file entra solo com'è girata la casa\(nord.map { " (\($0.descrizione))" } ?? ""), non dove si trova. Nel DXF c'è una freccia." : "Nei file non c'è alcuna indicazione del nord, a meno che tu scelga di includere la posizione.")
+                }
+            }
+            Section {
+                if modello.soloLettura(proprieta.id) { Label("Questo progetto l'hai ricevuto: può mandarlo solo chi ne è autore.", systemImage: "eye").foregroundStyle(.secondary) }
+                else {
+                    Button { manda = true } label: { Label { VStack(alignment: .leading) { Text("Progetto per un'altra app Pianta"); Text("Con la versione, da guardare o da continuare").font(.footnote).foregroundStyle(.secondary) } } icon: { Image(systemName: "shippingbox") } }
+                        .accessibilityIdentifier("condividi-progetto").sheet(isPresented: $manda) { InviaProgettoView(proprieta: proprieta) }
                 }
             }
             Section {

@@ -16,6 +16,18 @@ targets:
       properties:
         CFBundleDisplayName: Pianta
         CFBundleDevelopmentRegion: it
+        # Un progetto condiviso con un'altra app Pianta (R58).
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: local.pianta.progetto
+            UTTypeDescription: Progetto di Pianta
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification: { public.filename-extension: [pianta], public.mime-type: [application/x-pianta] }
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Progetto di Pianta
+            LSItemContentTypes: [local.pianta.progetto]
+            LSHandlerRank: Owner
+            CFBundleTypeRole: Editor
+        LSSupportsOpeningDocumentsInPlace: false
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
@@ -29,8 +41,8 @@ targets:
         NSMicrophoneUsageDescription: Pianta registra le note vocali che colleghi a stanze e superfici.
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: $(PIANTA_ID)
-      MARKETING_VERSION: "0.43"
-      CURRENT_PROJECT_VERSION: "45"
+      MARKETING_VERSION: "0.45"
+      CURRENT_PROJECT_VERSION: "48"
       SWIFT_VERSION: "6.0"
       TARGETED_DEVICE_FAMILY: "1"
       CODE_SIGN_STYLE: Automatic

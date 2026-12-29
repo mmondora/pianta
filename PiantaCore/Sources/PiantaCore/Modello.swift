@@ -100,8 +100,10 @@ public struct Superficie: Codable, Sendable, Equatable, Identifiable {
     /// Contorno locale, se diverso dal rettangolo larghezza x altezza.
     public var contorno: [Punto]
     public var affidabilita: Affidabilita
-    /// Perimetrale o portante, se l'utente lo ha indicato. Solo per i muri.
+    /// Perimetrale, portante o tutti e due, se l'utente lo ha indicato. Solo per i muri.
     public var ruolo: RuoloMuro?
+    /// Com'è fatta una porta o una finestra, se l'utente lo ha indicato.
+    public var infisso: Infisso?
     /// Quanto è stata vista durante la ripresa. Assente se non è noto o per ciò che non è stato ripreso.
     public var vista: Vista?
     /// Riguarda esistenza e posizione; le misure hanno `scansione` e `aMano`.
@@ -239,7 +241,7 @@ public struct Nota: Codable, Sendable, Equatable, Identifiable {
 }
 
 public struct Proprieta: Codable, Sendable, Equatable, Identifiable {
-    public static let versioneCorrente = 24
+    public static let versioneCorrente = 25
 
     public var versione: Int
     public var id: UUID
@@ -268,6 +270,8 @@ public struct Proprieta: Codable, Sendable, Equatable, Identifiable {
     public var confini: [Confine]?
     /// Quando è stata costruita, se l'utente lo sa: serve a proporre com'è fatto un muro.
     public var annoCostruzione: Int?
+    /// Com'è fatto il tetto, da fuori a dentro. Assente se non è stato detto.
+    public var tetto: StratiTetto?
     public static let anniPossibili = 1000...2100
 
     public init(id: UUID = UUID(), nome: String, dimostrativa: Bool = false, modificata: Date,

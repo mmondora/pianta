@@ -29,6 +29,7 @@ struct ElencoView: View {
     @Environment(ModelloApp.self) private var modello
     @State private var nuova = false
     @State private var impostazioni = false
+    @State private var scegli = false
     @State private var nome = ""
     @State private var daRinominare: Proprieta?
 
@@ -40,11 +41,11 @@ struct ElencoView: View {
                     NavigationLink(value: p.id) {
                         VStack(alignment: .leading) {
                             Text(p.nome).font(.headline)
-                            Text(p.dimostrativa ? "Dati dimostrativi" : "Stanze: \(p.stanze.count)").foregroundStyle(.secondary)
+                            Text(modello.stati[p.id].flatMap { s in s.autore ? nil : s.attuale.map { "Ricevuto, versione \($0.numero)" } } ?? (p.dimostrativa ? "Dati dimostrativi" : "Stanze: \(p.stanze.count)")).foregroundStyle(.secondary)
                         }
                     }
-                    .swipeActions { Button("Rinomina", systemImage: "pencil") { daRinominare = p }.tint(.blue) }
-                    .contextMenu { Button("Rinomina", systemImage: "pencil") { daRinominare = p } }
+                    .swipeActions { if !modello.soloLettura(p.id) { Button("Rinomina", systemImage: "pencil") { daRinominare = p }.tint(.blue) } }
+                    .contextMenu { if !modello.soloLettura(p.id) { Button("Rinomina", systemImage: "pencil") { daRinominare = p } } }
                 }
                 if !modello.illeggibili.isEmpty {
                     Label("Rilievi illeggibili: \(modello.illeggibili.count). I file sono stati conservati.", systemImage: "exclamationmark.triangle")
@@ -56,6 +57,7 @@ struct ElencoView: View {
                         Label("Nessuna proprietà", systemImage: "house")
                     } description: { Text("Crea una proprietà e acquisisci la prima stanza.") } actions: {
                         Button("Nuova proprietà") { nuova = true }.buttonStyle(.borderedProminent)
+                        Button("Apri un progetto ricevuto") { scegli = true }
                         Button("Apri dati dimostrativi") { modello.salva(Dimostrativa.dueStanze()) }
                     }
                 }
@@ -68,6 +70,8 @@ struct ElencoView: View {
                 ToolbarItem(placement: .primaryAction) { Button("Nuova proprietà", systemImage: "plus") { nuova = true } }
             }
             .sheet(isPresented: $impostazioni) { ImpostazioniView().presentationDetents([.medium, .large]) }
+            .fileImporter(isPresented: $scegli, allowedContentTypes: [.progettoPianta]) { r in Task { switch r { case .success(let u): modello.arrivato = await modello.leggiProgetto(u); case .failure(let e): modello.errore = e.localizedDescription } } }
+            .sheet(item: $modello.arrivato, onDismiss: modello.chiudiArrivo) { RiceviProgettoView(arrivo: $0) }
             .modifier(Rinomina(chi: $daRinominare))
             .alert("Nuova proprietà", isPresented: $nuova) {
                 TextField("Nome, per esempio Casa al mare", text: $nome)
@@ -98,6 +102,7 @@ struct ProprietaView: View {
     @State private var scale = false
     @State private var nomi = false
     @State private var muri = false
+    @State private var infissi = false
     @State private var nord = false
     @State private var dividi = false
     @State private var manca = false
@@ -140,13 +145,13 @@ struct ProprietaView: View {
     }
     /// La pagina resta corta (R33): una funzione nuova entra in uno di questi gruppi, non nella pagina.
     @ViewBuilder private func gruppi(_ p: Proprieta, _ piano: Piano, _ piani: [Piano]) -> some View {
-        let riprende = !p.dimostrativa || Self.simulatore
+        let ferma = modello.soloLettura(p.id), riprende = !ferma && (!p.dimostrativa || Self.simulatore)
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
-            if !piano.stanze.isEmpty { Menu { correggi(p, piano, piani) } label: { Self.riquadro("Correggi la pianta", "pencil.and.ruler") }.accessibilityIdentifier("gruppo-correggi") }
-            if riprende || !piano.stanze.isEmpty { Menu { aggiungi(piano, riprende) } label: { Self.riquadro("Aggiungi al rilievo", "plus.viewfinder") }.accessibilityIdentifier("gruppo-aggiungi") }
+            if !ferma, !piano.stanze.isEmpty { Menu { correggi(p, piano, piani) } label: { Self.riquadro("Correggi la pianta", "pencil.and.ruler") }.accessibilityIdentifier("gruppo-correggi") }
+            if !ferma, riprende || !piano.stanze.isEmpty { Menu { aggiungi(piano, riprende) } label: { Self.riquadro("Aggiungi al rilievo", "plus.viewfinder") }.accessibilityIdentifier("gruppo-aggiungi") }
             Menu {
                 if p.edifici.flatMap(\.piani).contains(where: { !$0.interne.isEmpty }) { Button("Vista 3D", systemImage: "house.and.flag") { vista3D = true } }
-                if p.edifici.contains(where: { $0.piani.count { !$0.interne.isEmpty } > 1 }) { Button("Allinea piani", systemImage: "square.stack.3d.up") { if modello.salvaBozze(id) { allineaPiani = true } } }
+                if !ferma, p.edifici.contains(where: { $0.piani.count { !$0.interne.isEmpty } > 1 }) { Button("Allinea piani", systemImage: "square.stack.3d.up") { if modello.salvaBozze(id) { allineaPiani = true } } }
                 Button("Mappa", systemImage: "map") { mappa = true }
                 if p.stanze.contains(where: { $0.oggetti.contains { $0.categoria != "scala" } }) { Toggle("Mobili sulla pianta", systemImage: "sofa", isOn: $mobili) }
             } label: { Self.riquadro("Casa intera", "house") }.accessibilityIdentifier("gruppo-casa")
@@ -165,6 +170,7 @@ struct ProprietaView: View {
         Button("Nomi delle stanze", systemImage: "character.cursor.ibeam") { if modello.salvaBozze(id) { nomi = true } }
         Button("Misure con il metro", systemImage: "ruler") { if modello.salvaBozze(id) { misure = true } }
         Button("Muri perimetrali e portanti", systemImage: "square.dashed.inset.filled") { if modello.salvaBozze(id) { muri = true } }
+        if !piano.vani.isEmpty { Button("Porte e finestre", systemImage: "window.casement") { if modello.salvaBozze(id) { infissi = true } } }
         Button(titoloNord(p.nord(su: piano.id)), systemImage: "location.north.line") { if modello.salvaBozze(id) { nord = true } }
     }
     @ViewBuilder private func aggiungi(_ piano: Piano, _ riprende: Bool) -> some View {
@@ -178,7 +184,7 @@ struct ProprietaView: View {
     }
     private func rigaStanza(_ s: Stanza) -> some View {
         LabeledContent(s.nome, value: Geometria.areaPavimento(s).map(metriQuadri) ?? "area non rilevata")
-            .swipeActions(allowsFullSwipe: false) { Button("Elimina", systemImage: "trash", role: .destructive) { if modello.salvaBozze(id) { daEliminare = s } }.tint(.red) }
+            .swipeActions(allowsFullSwipe: false) { if !modello.soloLettura(id) { Button("Elimina", systemImage: "trash", role: .destructive) { if modello.salvaBozze(id) { daEliminare = s } }.tint(.red) } }
     }
     private func rigaManca(_ n: Int) -> some View {
         Button { if modello.salvaBozze(id) { manca = true } } label: {
@@ -199,16 +205,17 @@ struct ProprietaView: View {
         let mancanze = piano.map { p.mancanze(su: $0.id) } ?? []
         List {
             if p.dimostrativa { Label("Dati dimostrativi, non misurati", systemImage: "testtube.2") }
+            if let s = modello.stati[id], !s.autore { ProgettoRicevuto(proprieta: p, stato: s) }
             Section {
                 if piani.count > 1 || tetto != nil {
                     Picker("Piano", selection: Binding { inAlto == nil ? piano?.id : TettoInCasa.id } set: { pianoID = $0 }) { if tetto != nil { Text(TettoInCasa.nome).tag(Optional(TettoInCasa.id)) }; ForEach(piani) { Text($0.nome).tag(Optional($0.id)) } }
                 }
                 if let piano, !piano.stanze.isEmpty {
                     PiantaCanvas(piano: piano, impianti: impianti(p, piano), mobili: mobili, scale: p.segniScale(su: piano.id), nomi: true, nord: p.nord(su: piano.id)?.gradi).frame(height: 220).accessibilityLabel("Pianta di \(piano.nome)" + (p.nord(su: piano.id) == nil ? "" : ", nord in alto"))
-                    rigaManca(mancanze.count)
+                    if !modello.soloLettura(id) { rigaManca(mancanze.count) }
                 }
             }
-            if let inAlto { TettoView(tetto: inAlto, sotto: piani.first { $0.id == inAlto.copre }, nord: p.nord(su: inAlto.copre)?.gradi) { vista3D = true } }
+            if let inAlto { TettoView(proprietaID: id, strati: p.tetto, tetto: inAlto, sotto: piani.first { $0.id == inAlto.copre }, nord: p.nord(su: inAlto.copre)?.gradi) { vista3D = true } }
             if let piano {
                 Section { gruppi(p, piano, piani) }
                 if !piano.stanze.isEmpty { Section("Stanze") { ForEach(piano.stanze) { rigaStanza($0) } } }
@@ -222,7 +229,7 @@ struct ProprietaView: View {
                 // Si condivide ciò che si vede.
                 if modello.salvaBozze(id) { condividi = true }
             }
-            Menu("Altro", systemImage: "ellipsis") {
+            if !modello.soloLettura(id) { Menu("Altro", systemImage: "ellipsis") {
                 Button("Rinomina proprietà", systemImage: "house") { if modello.salvaBozze(id) { daRinominare = modello.trova(id) } }
                 if let piano {
                     Button("Rinomina \(piano.nome)", systemImage: "pencil") { modificaPiano = ModificaPiano(piano: piano, nuovo: false) }
@@ -230,10 +237,10 @@ struct ProprietaView: View {
                 }
                 Button("Importa", systemImage: "square.and.arrow.down") { importa = true }
                 if let piano, piani.count > 1 { Button("Elimina \(piano.nome)", systemImage: "trash", role: .destructive) { if modello.salvaBozze(id) { pianoDaEliminare = piano } } }
-            }
+            } }
         }
         .safeAreaInset(edge: .bottom) {
-            if let piano, !p.dimostrativa || Self.simulatore {
+            if let piano, !modello.soloLettura(id), !p.dimostrativa || Self.simulatore {
                 Button {
                     if RoomCaptureSession.isSupported || Self.simulatore { acquisizione = Acquisizione(modello: modello, proprietaID: id, pianoID: piano.id) }
                     else { modello.errore = "Questo dispositivo non ha il LiDAR necessario." }
@@ -254,6 +261,7 @@ struct ProprietaView: View {
         .fullScreenCover(isPresented: $mappa) { MappaView(proprietaID: id, piano: piano) }
         .sheet(isPresented: $nomi) { if let piano { NomiView(proprietaID: id, piano: piano) } }
         .fullScreenCover(isPresented: $muri) { if let piano { MuriView(proprietaID: id, pianoID: piano.id) } }
+        .fullScreenCover(isPresented: $infissi) { if let piano { InfissiView(proprietaID: id, pianoID: piano.id) } }
         .fullScreenCover(isPresented: $dividi) { if let piano { DividiView(proprietaID: id, pianoID: piano.id) } }
         .fullScreenCover(isPresented: $manca) { if let piano { MancanzeView(proprietaID: id, pianoID: piano.id) } }
         .fullScreenCover(isPresented: $nord) { if let piano { NordView(proprietaID: id, pianoID: piano.id) } }
@@ -299,17 +307,29 @@ private struct ArchivioView: View {
     @Environment(\.dismiss) private var chiudi
     @Environment(\.scenePhase) private var scena
     @State private var daRipristinare: Proprieta?
+    /// Messa da parte ricevendo un progetto: torna tutta intera.
+    @State private var daRiprendere: Proprieta?
+    @State private var wifi = false
     /// Si leggono una volta, fuori dallo schermo: sono un file per ogni salvataggio, e crescono con l'uso (R35).
     @State private var versioni: [Proprieta]?
 
     var body: some View {
-        if let p = modello.trova(proprietaID) { contenuto(p).task(id: p.revisione) { let a = modello.archivio, id = proprietaID, v = await Task.detached { a.versioni(id) }.value; if !Task.isCancelled { versioni = v } } }
+        if let p = modello.trova(proprietaID) { contenuto(p).task(id: "\(p.revisione) \(modello.stati[proprietaID]?.prima.count ?? 0)") { let a = modello.archivio, id = proprietaID, v = await Task.detached { a.versioni(id) }.value; if !Task.isCancelled { versioni = v } } }
     }
     private func contenuto(_ p: Proprieta) -> some View {
-        let impianti = (p.impianti ?? []).filter { $0.pianoID == piano.id }
+        let impianti = (p.impianti ?? []).filter { $0.pianoID == piano.id }, stato = modello.stati[proprietaID] ?? .init()
+        let arrivi = Dictionary(stato.prima.map { ($0.revisione, $0) }, uniquingKeysWith: { a, _ in a }), rete = (p.wifi ?? []).filter { $0.pianoID == piano.id }, punti = (p.accessPoint ?? []).filter { $0.pianoID == piano.id }
         return List {
             if !impianti.isEmpty { ElencoImpianti(proprietaID: proprietaID, piano: piano, impianti: impianti) }
-            else { Section("Impianti") { Text("Nessuno su \(piano.nome). Si segnano da Aggiungi al rilievo, Prese, luci e riscaldamento.").foregroundStyle(.secondary) } }
+            else if stato.autore { Section("Impianti") { Text("Nessuno su \(piano.nome). Si segnano da Aggiungi al rilievo, Prese, luci e riscaldamento.").foregroundStyle(.secondary) } }
+            // Misurare non si può: ciò che è stato mandato si guarda qui.
+            if !stato.autore, !rete.isEmpty || !punti.isEmpty {
+                Section("Wi-Fi") {
+                    ForEach(punti) { Label($0.nome, systemImage: "wifi.router") }
+                    if !CamminataWifi.elenco(rete).isEmpty { Button("Wi-Fi per stanza", systemImage: "list.bullet.rectangle") { wifi = true } }
+                }
+            }
+            if let o = stato.origine { Section("Origine") { Text("Copia di \(o.nome)" + (o.numero.map { ", versione \($0)" } ?? "") + (o.data.map { " del \(giorno($0))" } ?? "")) } }
             if !p.note.isEmpty { Section("Note") { ForEach(p.note) { NotaRiga(nota: $0, proprieta: p) } } }
             EliminatiView(proprietaID: proprietaID)
             if versioni?.isEmpty != true {
@@ -317,7 +337,15 @@ private struct ArchivioView: View {
                     DisclosureGroup("Versioni precedenti") {
                         if versioni == nil { ProgressView() }
                         ForEach(versioni ?? [], id: \.revisione) { v in
-                            Button("\(v.modificata.formatted(date: .abbreviated, time: .standard)) · stanze: \(v.stanze.count), note: \(v.note.count)") { if modello.salvaBozze(proprietaID) { daRipristinare = v } }
+                            let arrivo = arrivi[v.revisione]
+                            if stato.autore || arrivo != nil {
+                                Button { if modello.salvaBozze(proprietaID) { if arrivo == nil { daRipristinare = v } else { daRiprendere = v } } } label: {
+                                    VStack(alignment: .leading) {
+                                        Text("\(v.modificata.formatted(date: .abbreviated, time: .standard)) · stanze: \(v.stanze.count), note: \(v.note.count)")
+                                        if let a = arrivo { Text(a.ricevendo.map { "Prima di ricevere la \($0)" } ?? "Prima di tornare indietro").font(.footnote).foregroundStyle(.secondary) }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -326,6 +354,11 @@ private struct ArchivioView: View {
         .navigationTitle("Note, impianti e versioni").navigationBarTitleDisplayMode(.inline)
         .onDisappear { modello.salvaBozze(proprietaID) }
         .onChange(of: scena) { if scena != .active { modello.salvaBozze(proprietaID) } }
+        .sheet(isPresented: $wifi) { RiepilogoWifiView(piano: piano, camminate: CamminataWifi.elenco(rete), scelta: nil) }
+        .alert("Tornare a com'era?", isPresented: Binding { daRiprendere != nil } set: { if !$0 { daRiprendere = nil } }, presenting: daRiprendere) { v in
+            Button("Torna a com'era") { modello.tornaAPrima(v.revisione, di: proprietaID) }
+            Button("Annulla", role: .cancel) {}
+        } message: { _ in Text("Torna tutto il progetto com'era, compresi impianti, Wi-Fi e posizione. Quello di adesso resta fra le versioni precedenti.") }
         .alert("Ripristinare questa versione?", isPresented: Binding { daRipristinare != nil } set: { if !$0 { daRipristinare = nil } }, presenting: daRipristinare) { v in
             ForEach(v.pianiMancanti(in: p)) { f in Button("Riporta solo \(f.nome)") { if let e = modello.riportaPiano(f.id, da: v) { modello.errore = e } else { mostra(f.id); chiudi() } } }
             Button("Ripristina") { modello.ripristina(v) }
@@ -341,6 +374,9 @@ private struct NotaRiga: View {
     private var testo: Binding<String> { Binding { modello.bozze[nota.id] ?? nota.testo } set: { modello.bozze[nota.id] = $0 } }
 
     var body: some View {
+        if modello.soloLettura(proprieta.id) { VStack(alignment: .leading) { Text(nota.testo); Text(collegamento).font(.footnote).foregroundStyle(.secondary) } } else { modificabile }
+    }
+    private var modificabile: some View {
         VStack(alignment: .leading, spacing: 8) {
             TextField("Testo", text: testo, axis: .vertical).accessibilityIdentifier("nota-testo").onSubmit(salva)
             if testo.wrappedValue != nota.testo { Button("Salva testo", action: salva) }
@@ -393,6 +429,8 @@ struct PiantaCanvas: View {
     /// Colore del pavimento, per stanza.
     var tinte: [UUID: Color] = [:]
     var sigle = true
+    /// Solo le sigle di porte, finestre e varchi, che altrimenti finiscono sotto quelle dei muri.
+    var soloAperture = false
     var impianti: [Impianto] = []
     /// Mobili ed elettrodomestici visti dalla scansione, come ingombri.
     var mobili = false
@@ -464,7 +502,7 @@ struct PiantaCanvas: View {
                 guard let r = posti.first(where: { r in !occupati.contains { $0.intersects(r) } }) else { continue }
                 occupati.append(r); g.draw(t, in: r)
             }
-            for e in sigle ? Disegno(piano).elementi : [] {
+            for e in sigle ? Disegno(piano).elementi.filter({ !soloAperture || $0.superficie.tipo != .muro }) : [] {
                 // Il testo è orizzontale: accanto a un muro verticale serve più spazio.
                 let n = v.verso(e.interno), m = q(e.medio), d = (e.superficie.tipo == .muro ? 10.0 : 22.0) * (1 + 0.6 * abs(n.x))
                 let t = g.resolve(Text(e.sigla).font(.caption2)), z = t.measure(in: size)

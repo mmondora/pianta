@@ -246,7 +246,12 @@ extension Proprieta {
             return b
         }
         // I confini sono coordinate: non dipendono dalle stanze. La casa resta dove l'utente l'ha messa, se c'è ancora la stanza a cui era legata.
-        r.confini = attuale.confini; r.annoCostruzione = attuale.annoCostruzione
+        r.confini = attuale.confini; r.annoCostruzione = attuale.annoCostruzione; r.tetto = attuale.tetto
+        // Come sono fatti gli infissi non dipende dalla versione: vale ciò che si sa oggi.
+        let aperture = Dictionary(attuale.stanze.flatMap(\.superfici).map { ($0.id, $0.infisso) }, uniquingKeysWith: { a, _ in a })
+        for e in r.edifici.indices { for f in r.edifici[e].piani.indices { for s in r.edifici[e].piani[f].stanze.indices { for k in r.edifici[e].piani[f].stanze[s].superfici.indices {
+            if let i = aperture[r.edifici[e].piani[f].stanze[s].superfici[k].id] { r.edifici[e].piani[f].stanze[s].superfici[k].infisso = i }
+        } } } }
         // Se quella stanza allora non c'era, fa da guida un'altra dello stesso piano. Una posizione vecchia non torna mai al posto di quella di oggi.
         if var s = attuale.sito {
             let f = attuale.edifici.flatMap(\.piani).first { $0.stanze.contains { $0.id == s.stanzaID } }, guida = era(s.stanzaID) != nil ? s.stanzaID : f?.stanze.first { era($0.id) != nil }?.id

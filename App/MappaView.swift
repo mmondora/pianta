@@ -22,13 +22,15 @@ struct MappaView: View {
     private var confini: [Confine] { modello.trova(proprietaID)?.confini ?? [] }
     private var bandierine: [Bandierina] { modello.trova(proprietaID)?.bandierine ?? [] }
 
+    private var ferma: Bool { modello.soloLettura(proprietaID) }
+
     var body: some View {
         let geo = modello.trova(proprietaID)?.georeferenza, disegnata = modello.trova(proprietaID)?.georeferenzaDisegnata
         NavigationStack {
             VStack(spacing: 0) {
                 Group {
                     if bandierine.isEmpty && confini.isEmpty && geo == nil {
-                        ContentUnavailableView("La casa non è ancora sulla mappa", systemImage: "mappin.slash", description: Text("Collocala tu dall'alto, oppure metti all'aperto tre o quattro Bandierine GPS."))
+                        ContentUnavailableView("La casa non è ancora sulla mappa", systemImage: "mappin.slash", description: Text(ferma ? "La posizione non è nel progetto che hai ricevuto." : "Collocala tu dall'alto, oppure metti all'aperto tre o quattro Bandierine GPS."))
                     } else if mappeApple { mappa(disegnata) } else { SchemaNord(aree: AreaMappa.di(piano, disegnata), bandierine: bandierine, confini: confini).accessibilityElement().accessibilityLabel("Schema orientato a nord").accessibilityIdentifier("schema-nord") }
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 List {
@@ -37,10 +39,12 @@ struct MappaView: View {
                         Text(mappeApple ? "Apple sa quale zona stai guardando." : "Nessuna mappa viene richiesta ad Apple. Puoi accenderle nelle impostazioni.")
                     }
                     Section {
-                        Button(modello.trova(proprietaID)?.sito == nil ? "Colloca la casa sulla mappa" : "Sposta la casa sulla mappa", systemImage: "house.and.flag") { colloca = true }
+                        if !ferma { Button(modello.trova(proprietaID)?.sito == nil ? "Colloca la casa sulla mappa" : "Sposta la casa sulla mappa", systemImage: "house.and.flag") { colloca = true } }
                         ForEach(confini) { c in rigaConfine(c) }
-                        Button("Segna gli angoli della proprietà", systemImage: "skew") { confine = nuovo(.proprieta) }
-                        Button("Segna gli angoli del giardino", systemImage: "leaf") { confine = nuovo(.giardino) }
+                        if !ferma {
+                            Button("Segna gli angoli della proprietà", systemImage: "skew") { confine = nuovo(.proprieta) }
+                            Button("Segna gli angoli del giardino", systemImage: "leaf") { confine = nuovo(.giardino) }
+                        }
                     } footer: { Text("Contorni indicativi, non catastali. Restano sul telefono: escono solo nei file KML, KMZ e GeoJSON, se li prepari tu da Condividi.") }
                     if let errore { Label(errore, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red) }
                     ForEach(bandierine) { b in riga(b, geo) }
@@ -78,11 +82,11 @@ struct MappaView: View {
     }
     private func rigaConfine(_ c: Confine) -> some View {
         HStack {
-            Button { confine = c } label: {
+            Button { if !ferma { confine = c } } label: {
                 Label { VStack(alignment: .leading) { Text(c.nome); Text(ConfineView.riassunto(c)).font(.footnote).foregroundStyle(.secondary) } } icon: { Image(systemName: c.tipo == .giardino ? "leaf" : "skew").foregroundStyle(c.tipo == .giardino ? .green : .yellow) }
             }.buttonStyle(.borderless)
             Spacer()
-            Button("Elimina \(c.nome)", systemImage: "trash", role: .destructive) { confineDaTogliere = c }.labelStyle(.iconOnly).buttonStyle(.borderless)
+            if !ferma { Button("Elimina \(c.nome)", systemImage: "trash", role: .destructive) { confineDaTogliere = c }.labelStyle(.iconOnly).buttonStyle(.borderless) }
         }
     }
 
@@ -94,10 +98,10 @@ struct MappaView: View {
                 Text("Errore stimato ± \(Int(b.errore.rounded(.up))) m" + (b.posizione == nil ? " · non legata alla pianta" : g?.scarti[b.id].map { " · scarto dalla pianta \($0.formatted(.number.precision(.fractionLength(1)))) m" } ?? "")).font(.footnote).foregroundStyle(.secondary)
             }
             Spacer()
-            Menu("Azioni per \(b.nome)", systemImage: "ellipsis.circle") {
+            if !ferma { Menu("Azioni per \(b.nome)", systemImage: "ellipsis.circle") {
                 Button("Rinomina", systemImage: "pencil") { nome = b.nome; rinomina = b }
                 Button("Elimina", systemImage: "trash", role: .destructive) { elimina = b }
-            }.labelStyle(.iconOnly)
+            }.labelStyle(.iconOnly) }
         }
     }
 

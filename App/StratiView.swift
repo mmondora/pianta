@@ -92,7 +92,7 @@ struct StratiView: View {
     }
 
     @ViewBuilder private func esito(_ d: Dati, _ s: Stratigrafia) -> some View {
-        let (v, completa) = s.somma, esterno = d.muro.ruolo == .perimetrale
+        let (v, completa) = s.somma, esterno = d.muro.ruolo.esterno
         Section {
             LabeledContent(completa ? "Totale" : "Totale di quelli noti", value: Self.cm(v)).accessibilityElement(children: .combine).accessibilityIdentifier("strati-totale")
             if let x = d.piano.dubbioStrati(s, di: d.muro) { Label("Non torna: \(x).", systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(.orange).accessibilityIdentifier("strati-dubbio") }
@@ -111,7 +111,7 @@ struct StratiView: View {
     }
     @ViewBuilder private func altri(_ d: Dati) -> some View {
         let (qui, ovunque) = quanti()
-        let nome = d.muro.ruolo == .perimetrale ? "perimetrali" : "portanti"
+        let nome = d.muro.ruolo.esterno ? "perimetrali" : "portanti"
         if ovunque > 0 {
             Section {
                 Picker("Vale per", selection: $vale) {

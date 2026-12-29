@@ -41,6 +41,7 @@ struct VistaCasaView: View {
         var nome: String { switch self { case .nuovo(let d): d?.nome ?? "l'oggetto"; case .sposta(let i): i.titolo } }
     }
 
+    private var ferma: Bool { modello.soloLettura(proprietaID) }
     private var situata: Bool { modello.trova(proprietaID).flatMap(ScenaCasa.origine) != nil }
 
     var body: some View {
@@ -72,9 +73,9 @@ struct VistaCasaView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     Menu("Terreno e paesaggio", systemImage: "mountain.2") {
                         if let v = scena?.interrati, !v.isEmpty { Toggle("Mostra \(v.formatted(.list(type: .and).locale(Locale(identifier: "it_IT")))) sotto il terreno", systemImage: "square.3.layers.3d.bottom.filled", isOn: $interrati) }
-                        Button(situata ? "Sposta la casa sulla mappa" : "Colloca la casa sulla mappa", systemImage: "mappin.and.ellipse") { mappa = true }
+                        if !ferma { Button(situata ? "Sposta la casa sulla mappa" : "Colloca la casa sulla mappa", systemImage: "mappin.and.ellipse") { mappa = true } }
                         Button(paesaggio && mappeApple ? "Impostazioni" : "Accendi paesaggio e foto dall'alto", systemImage: "gearshape") { impostazioni = true }
-                        if pose.contains(where: \.mosso) { Button("Allinea piani", systemImage: "square.stack.3d.up") { allinea = true } }
+                        if !ferma, pose.contains(where: \.mosso) { Button("Allinea piani", systemImage: "square.stack.3d.up") { allinea = true } }
                     }
                 }
                 ToolbarItem(placement: .topBarLeading) {
@@ -118,7 +119,7 @@ struct VistaCasaView: View {
                 Button("Cammina dentro", systemImage: "figure.walk") { entra(piano: finoA ?? modello.trova(proprietaID)?.pianoTerra?.id ?? piani.last?.id) }
                 Button("Dall'alto", systemImage: "arrow.down.to.line") { guida.dallAlto() }.labelStyle(.iconOnly)
             }
-            if daMettere == nil { Button("Metti uno strumento", systemImage: "mappin.and.ellipse") { scelta = true }.labelStyle(.iconOnly) }
+            if daMettere == nil, !ferma { Button("Metti uno strumento", systemImage: "mappin.and.ellipse") { scelta = true }.labelStyle(.iconOnly) }
         }.buttonStyle(.borderedProminent).controlSize(.large)
     }
 
@@ -147,7 +148,10 @@ struct VistaCasaView: View {
         guard let p = modello.trova(proprietaID) else { return }
         let dove: (Punto, Punto, UUID); var inAlto = false
         switch t {
-        case .strumento(let id): esito = nil; aperto = p.impianti?.first { $0.id == id }; return
+        case .strumento(let id):
+            let i = p.impianti?.first { $0.id == id }
+            if ferma { esito = i.map { "\($0.titolo): \(luogo($0))" } } else { esito = nil; aperto = i }
+            return
         case .superficie(let q, _, TettoInCasa.id):
             guard let f = tetto?.copre else { return }
             let k = (mosse[f] ?? .identita).inversa.applica(Punto(q.x, q.y - ScenaCasa.rialzo, q.z)); dove = (k, k, f); inAlto = true
@@ -195,10 +199,10 @@ struct VistaCasaView: View {
     /// Ciò che manca perché la vista sia quella vera.
     private var nota: String? {
         var t: [String] = []
-        if pose.contains(where: \.mosso) { t.append("I piani qui sono già allineati, nel rilievo non ancora: usa Allinea piani per salvarli così.") }
+        if !ferma, pose.contains(where: \.mosso) { t.append("I piani qui sono già allineati, nel rilievo non ancora: usa Allinea piani per salvarli così.") }
         let dubbi = pose.filter { !$0.avvisi.isEmpty }.map { "\($0.nome): \($0.avvisi.joined(separator: ", "))" }
         if !dubbi.isEmpty { t.append(dubbi.joined(separator: ". ") + ".") }
-        if !situata { t.append("Per vedere terreno e paesaggio colloca la casa sulla mappa.") } else if !paesaggio || !mappeApple { t.append((paesaggio ? "La foto dall'alto si accende" : mappeApple ? "Il paesaggio si accende" : "Paesaggio e foto dall'alto si accendono") + " nelle impostazioni.") }
+        if !situata { if !ferma { t.append("Per vedere terreno e paesaggio colloca la casa sulla mappa.") } } else if !paesaggio || !mappeApple { t.append((paesaggio ? "La foto dall'alto si accende" : mappeApple ? "Il paesaggio si accende" : "Paesaggio e foto dall'alto si accendono") + " nelle impostazioni.") }
         return t.isEmpty ? nil : t.joined(separator: "\n")
     }
 

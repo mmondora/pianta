@@ -81,21 +81,9 @@ public enum Cartografia {
     }
 
     /// Lo stesso KML in un file solo: un archivio ZIP con dentro soltanto "doc.kml".
-    public static func kmz(_ p: Proprieta) -> Data? { kml(p).map { zip("doc.kml", Array($0.utf8)) } }
+    public static func kmz(_ p: Proprieta) -> Data? { kml(p).map { Zip.scrivi([("doc.kml", Data($0.utf8))]) } }
 
-    /// ZIP con un solo file non compresso. La data è fissa, la prima che il formato ammette: stesso rilievo, stesso file.
-    private static func zip(_ nome: String, _ dati: [UInt8]) -> Data {
-        func b(_ v: Int, _ n: Int) -> [UInt8] { (0..<n).map { UInt8(truncatingIfNeeded: v >> (8 * $0)) } }
-        let n = Array(nome.utf8)
-        // Versione 2.0, nome UTF-8, metodo 0, ora 0, 1 gennaio 1980, CRC, due lunghezze, nome, nessun campo in più.
-        let campi = b(20, 2) + b(0x0800, 2) + b(0, 2) + b(0, 2) + b(0x21, 2) + b(Int(crc32(dati)), 4) + b(dati.count, 4) + b(dati.count, 4) + b(n.count, 2) + b(0, 2)
-        let locale = b(0x04034B50, 4) + campi + n + dati
-        let centrale = b(0x02014B50, 4) + b(20, 2) + campi + b(0, 2 + 2 + 2) + b(0, 4) + b(0, 4) + n
-        return Data(locale + centrale + b(0x06054B50, 4) + b(0, 2) + b(0, 2) + b(1, 2) + b(1, 2) + b(centrale.count, 4) + b(locale.count, 4) + b(0, 2))
-    }
-    static func crc32(_ dati: [UInt8]) -> UInt32 {
-        ~dati.reduce(~0) { c, x in (0..<8).reduce(c ^ UInt32(x)) { v, _ in v & 1 == 1 ? v >> 1 ^ 0xEDB88320 : v >> 1 } }
-    }
+    static func crc32(_ dati: [UInt8]) -> UInt32 { Zip.crc32(Data(dati)) }
 
     /// I caratteri di controllo non sono ammessi in XML nemmeno come entità.
     static func xml(_ s: String) -> String {

@@ -9,12 +9,14 @@ public struct Strato: Codable, Sendable, Equatable, Identifiable {
     public enum Materiale: String, Codable, Sendable, CaseIterable {
         case intonaco, intonacoCalce, intonacoCalceCemento, intonacoCemento, intonacoGesso
         case mattonePieno, mattoneForato, foratino, mattoneAlveolato, mattoneFacciaVista, bloccoCalcestruzzo, pietra, calcestruzzo, cementoArmato
-        case isolante, aria, cartongesso, legno, piastrelle, altro
+        case isolante, fibraLegno, aria, cartongesso, legno, assito, piastrelle
+        case tegoleCemento, tegoleLaterizio, tegoleGres, guaina, altro
         public var nome: String {
             switch self {
             case .intonaco: "Intonaco, tipo non noto"; case .intonacoCalce: "Intonaco di calce"; case .intonacoCalceCemento: "Intonaco di calce e cemento"; case .intonacoCemento: "Intonaco di cemento"; case .intonacoGesso: "Intonaco di gesso"
             case .mattonePieno: "Mattoni pieni"; case .mattoneForato: "Mattoni forati"; case .mattoneAlveolato: "Mattoni alveolati"; case .mattoneFacciaVista: "Mattoni a faccia vista"; case .foratino: "Foratini (quadrelli)"; case .bloccoCalcestruzzo: "Blocchi di calcestruzzo (bolognini)"; case .pietra: "Pietra"; case .calcestruzzo: "Calcestruzzo"; case .cementoArmato: "Cemento armato"
             case .isolante: "Isolante"; case .aria: "Intercapedine d'aria"; case .cartongesso: "Cartongesso"; case .legno: "Legno"; case .piastrelle: "Piastrelle"; case .altro: "Altro"
+            case .fibraLegno: "Fibra di legno"; case .assito: "Assito o perline di legno"; case .tegoleCemento: "Tegole di cemento"; case .tegoleLaterizio: "Tegole o coppi di laterizio"; case .tegoleGres: "Tegole di grès"; case .guaina: "Guaina o telo impermeabile"
             }
         }
         /// Come si chiama nelle norme e in cantiere, per riconoscerlo. Il nome dialettale da solo cambia da zona a zona.
@@ -139,7 +141,7 @@ extension Proprieta {
     public func muriSenzaStrati(come muro: UUID, piano id: UUID, ovunque: Bool) -> [(piano: UUID, muro: Piano.MuroMaestro)] {
         let piani = edifici.flatMap(\.piani)
         guard let r = piani.first(where: { $0.id == id })?.muriMaestri.first(where: { $0.facce.contains(muro) }) else { return [] }
-        return piani.filter { ovunque || $0.id == id }.flatMap { f in f.muriMaestri.filter { $0.ruolo == r.ruolo && !$0.facce.contains(muro) && f.strati(di: $0) == nil }.map { (f.id, $0) } }
+        return piani.filter { ovunque || $0.id == id }.flatMap { f in f.muriMaestri.filter { $0.ruolo.esterno == r.ruolo.esterno && !$0.facce.contains(muro) && f.strati(di: $0) == nil }.map { (f.id, $0) } }
     }
     /// Gli altri muri con lo stesso ruolo sono fatti allo stesso modo: prendono materiali e origine, dallo stesso lato, interno o esterno.
     /// Gli spessori valgono solo dove il muro ha indicato lo stesso totale (M2). Restituisce quanti ne ha riempiti.

@@ -10,6 +10,14 @@ final class ModelloApp {
     private(set) var eliminati: [UUID: [Eliminato]] = [:]
     /// Proprietà con un elenco di eliminati che non si riesce a leggere.
     private(set) var eliminatiIlleggibili: Set<UUID> = []
+    /// Versioni mandate e ricevute, per proprietà (R58).
+    private(set) var stati: [UUID: StatoCondivisione] = [:]
+    /// Un file `.pianta` appena aperto, da mostrare.
+    var arrivato: Arrivo?
+    /// Il file che si sta guardando e quello arrivato dopo: restano finché l'utente non ha scelto.
+    private var mostrato: URL?
+    private var inCoda: URL?
+    private var aspetta = false
     var errore: String?
     /// Testi in corso di modifica, non ancora salvati.
     var bozze: [UUID: String] = [:]
@@ -30,24 +38,50 @@ final class ModelloApp {
         #if DEBUG && targetEnvironment(simulator)
         // Prove automatiche, solo nel simulatore: ogni prova riparte da dati dimostrativi nuovi.
         let prova = ProcessInfo.processInfo.arguments
+        if !prova.contains("-prova-arriva"), prova.contains(where: { $0.hasPrefix("-prova-") }) { try? FileManager.default.removeItem(at: Self.ingresso) }
         if prova.contains("-prova-vuota") { for v in proprieta where v.dimostrativa { try? FileManager.default.removeItem(at: archivio.cartella(v.id)) }; ricarica() }
-        if let p = prova.contains("-prova-alto") ? Dimostrativa.muroAlto() : prova.contains("-prova-tetto") ? Dimostrativa.conTetto() : prova.contains("-prova-manca") ? Dimostrativa.incompleta() : prova.contains("-prova-muro") ? Dimostrativa.muroCentrale() : prova.contains("-prova-divisa") ? Dimostrativa.daDividere() : prova.contains("-prova-mappa") ? Dimostrativa.sullaMappa() : prova.contains("-prova-grande") ? Dimostrativa.casaGrande() : prova.contains("-prova-due-piani") ? Dimostrativa.duePiani() : prova.contains("-prova-pulita") ? Dimostrativa.dueStanze() : nil {
+        if let p = prova.contains("-prova-alto") ? Dimostrativa.muroAlto() : prova.contains("-prova-infissi") ? Dimostrativa.infissi() : prova.contains("-prova-tetto") ? Dimostrativa.conTetto() : prova.contains("-prova-manca") ? Dimostrativa.incompleta() : prova.contains("-prova-muro") ? Dimostrativa.muroCentrale() : prova.contains("-prova-divisa") ? Dimostrativa.daDividere() : prova.contains("-prova-mappa") ? Dimostrativa.sullaMappa() : prova.contains("-prova-grande") ? Dimostrativa.casaGrande() : prova.contains("-prova-due-piani") ? Dimostrativa.duePiani() : prova.contains("-prova-pulita") ? Dimostrativa.dueStanze() : nil {
             for v in proprieta where v.dimostrativa { try? FileManager.default.removeItem(at: archivio.cartella(v.id)) }
             ricarica(); salva(p)
             for k in [Impostazioni.mappeApple, Impostazioni.paesaggio, Impostazioni.mobili, Impostazioni.strumenti, GuidaEsterno.vista(true), GuidaEsterno.vista(false)] { UserDefaults.standard.removeObject(forKey: k) }
         }
+        if let n = prova.firstIndex(of: "-prova-arriva"), prova.indices.contains(n + 1) { arrivaFinto(prova[n + 1]) }
         #endif
     }
+    #if DEBUG && targetEnvironment(simulator)
+    /// Un file `.pianta` da un'altra app FINTA, con dati dimostrativi: "altri" o "mio", e "altri+" o "mio+" per la versione dopo.
+    private func arrivaFinto(_ come: String) {
+        let altra = Archivio(radice: .cachesDirectory.appending(path: "prova-altra-app")), d: Destinazione = come.hasPrefix("mio") ? .mio : .altri
+        do {
+            var p: Proprieta
+            if come.hasSuffix("+"), let v = try altra.elenco().proprieta.first {
+                p = v; p.edifici[0].piani[0].stanze[0].nome = "Stanza nuova"; p.note.append(Nota(creata: Date(), testo: "Nota aggiunta", condivisibile: true)); p = try altra.salva(p)
+            } else {
+                for v in proprieta where v.dimostrativa { try? FileManager.default.removeItem(at: archivio.cartella(v.id)) }
+                try? FileManager.default.removeItem(at: altra.radice); ricarica()
+                p = Dimostrativa.infissi(); p.nome = "Casa di prova"; p.note = [Nota(creata: Date(), testo: "Nota per tutti", condivisibile: true)]; p = try altra.salva(p)
+            }
+            let (k, s) = try altra.preparaInvio(p.id, a: d, nota: come.hasSuffix("+") ? "Ho corretto una stanza" : nil); try altra.salvaStato(s, di: p.id)
+            // Nella cartella d'ingresso, come se fosse arrivato da AirDrop: si apre da solo.
+            try FileManager.default.createDirectory(at: Self.ingresso, withIntermediateDirectories: true); try k.codifica().write(to: Self.ingresso.appending(path: "prova.pianta"))
+        } catch { errore = error.localizedDescription }
+    }
+    #endif
 
     func ricarica() {
         do { (proprieta, illeggibili) = try archivio.elenco() } catch { errore = error.localizedDescription }
+        stati = Dictionary(uniqueKeysWithValues: proprieta.map { ($0.id, archivio.stato($0.id)) })
         for p in proprieta { let c = archivio.cestinoOSgombra(p.id); eliminati[p.id] = c.eliminati; if c.illeggibile { eliminatiIlleggibili.insert(p.id) } }
     }
+
+    /// Un progetto ricevuto si guarda soltanto (R59). Ogni scrittura passa da qui: le schermate tolgono i comandi, ma non basta.
+    func soloLettura(_ id: UUID) -> Bool { stati[id]?.autore == false }
 
     func trova(_ id: UUID) -> Proprieta? { proprieta.first { $0.id == id } }
 
     @discardableResult
     func salva(_ p: Proprieta) -> Bool {
+        guard !soloLettura(p.id) else { errore = ErroreProgetto.ricevuto.localizedDescription; return false }
         do {
             let nuova = try archivio.salva(p)
             if let i = proprieta.firstIndex(where: { $0.id == p.id }) { proprieta[i] = nuova } else { proprieta.insert(nuova, at: 0) }
@@ -118,6 +152,7 @@ final class ModelloApp {
     }
     /// Ciò che sparisce resta fra gli eliminati, da qualunque schermata si parta. `conserva` è falso solo per ciò che è stato segnato nel posto sbagliato.
     private func modificaRete(_ id: UUID, _ conserva: Bool = true, _ f: (inout Proprieta) -> Void) -> String? {
+        guard !soloLettura(id) else { return ErroreProgetto.ricevuto.localizedDescription }
         guard let i = proprieta.firstIndex(where: { $0.id == id }) else { return "Proprietà non trovata" }
         var p = proprieta[i]
         f(&p)
@@ -174,6 +209,7 @@ final class ModelloApp {
     }
     /// Restituisce ciò che va detto all'utente, o nil se è tornato tutto.
     func recupera(_ e: Eliminato, di id: UUID) -> String? {
+        guard !soloLettura(id) else { return ErroreProgetto.ricevuto.localizedDescription }
         guard let i = proprieta.firstIndex(where: { $0.id == id }) else { return "Proprietà non trovata" }
         var p = proprieta[i]; let scale = p.scale, resto = p.recupera(e)
         if resto?.nome == e.nome { return "Non c'è più il piano o la stanza a cui era legato: ripristina prima una versione che li contiene." }
@@ -194,6 +230,8 @@ final class ModelloApp {
     @discardableResult
     func salvaBozze(_ id: UUID) -> Bool {
         guard let p = trova(id) else { return false }
+        // Una nota in scrittura è della copia propria, che ha le stesse note.
+        if soloLettura(id) { return true }
         let mie = p.note.compactMap { n in bozze[n.id].map { (n.id, $0) } }
         let cambiate = mie.filter { b in p.note.contains { $0.id == b.0 && $0.testo != b.1 } }
         if !cambiate.isEmpty {
@@ -251,7 +289,92 @@ final class ModelloApp {
     /// I file con le coordinate non restano nella memoria temporanea oltre la condivisione, nemmeno se l'app si chiude a metà.
     static func togliFileMappa() {
         let d = FileManager.default
-        for u in (try? d.contentsOfDirectory(at: d.temporaryDirectory, includingPropertiesForKeys: nil)) ?? [] where ["kml", "kmz", "geojson"].contains(u.pathExtension) { try? d.removeItem(at: u) }
+        for u in (try? d.contentsOfDirectory(at: d.temporaryDirectory, includingPropertiesForKeys: nil)) ?? [] where ["kml", "kmz", "geojson", "pianta"].contains(u.pathExtension) { try? d.removeItem(at: u) }
+    }
+
+    // MARK: progetto condiviso
+
+    /// Il file `.pianta`. La versione si registra solo quando il file c'è (R58).
+    func creaProgetto(_ id: UUID, a d: Destinazione, parti: Set<ParteCondivisa>, nord: Bool, nota: String) async throws -> (file: URL, numero: Int) {
+        guard salvaBozze(id), let p = trova(id) else { throw ErrorePianta.datiAssenti }
+        Self.togliFileProgetto()
+        let a = archivio, nome = p.nome
+        let (u, s) = try await Task.detached {
+            let (k, s) = try a.preparaInvio(id, a: d, parti: parti, nord: nord, nota: nota)
+            let u = FileManager.default.temporaryDirectory.appending(path: Self.nomeFile([nome, "versione", "\(k.testa.numero)"]) + ".pianta")
+            try k.codifica().write(to: u, options: .atomic)
+            return (u, s)
+        }.value
+        do { try a.salvaStato(s, di: id) } catch { try? FileManager.default.removeItem(at: u); throw error }
+        stati[id] = s
+        return (u, s.attuale?.numero ?? 0)
+    }
+
+    /// Legge e confronta, senza cambiare niente (R60).
+    func leggiProgetto(_ url: URL) async -> Arrivo {
+        let letto = await Task.detached { () -> Result<Pacchetto, any Error> in
+            let permesso = url.startAccessingSecurityScopedResource()
+            defer { if permesso { url.stopAccessingSecurityScopedResource() } }
+            return Result {
+                guard (try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0) <= 256 << 20 else { throw ErroreProgetto.troppoGrande }
+                return try Pacchetto.leggi(Data(contentsOf: url))
+            }
+        }.value
+        switch letto {
+        case .failure(let e): return Arrivo(errore: e.localizedDescription)
+        case .success(let k):
+            // Un testo in scrittura fa parte di ciò che c'è qui.
+            guard trova(k.proprieta.id) == nil || salvaBozze(k.proprieta.id) else { return Arrivo(errore: errore ?? "Non riesco a salvare i testi in scrittura.") }
+            guard !illeggibili.contains(k.proprieta.id.uuidString) else { return Arrivo(errore: "Qui c'è già questo progetto, ma il suo rilievo non si legge. Non ho cambiato niente.") }
+            let l = trova(k.proprieta.id), s = stati[k.proprieta.id] ?? StatoCondivisione()
+            // Chi riceve può avere avuto prima una parte che stavolta non è stata mandata: si dice, e non si conta come tolta.
+            let mancano = s.autore ? [] : Set(s.attuale?.parti ?? []).subtracting(k.testa.parti)
+            let r = await Task.detached { (k.confronta(con: l, stato: s), l.map { Pacchetto.differenze(da: $0, a: k.proprieta, senza: mancano) } ?? []) }.value
+            // Stesso contenuto per un'altra strada: si collegano le storie, il rilievo non cambia.
+            if r.0 == .giaUguale { do { try await ricevi(k) } catch { return Arrivo(errore: error.localizedDescription) } }
+            let conta = switch r.0 { case .piuNuova, .partiDiverse, .conflitto, .diventaAutore, .cambiataQui, .piuVecchia: true; default: false }
+            return Arrivo(pacchetto: k, situazione: r.0, differenze: conta ? r.1 : [], locale: l, mancano: ParteCondivisa.allCases.filter(mancano.contains))
+        }
+    }
+    func ricevi(_ k: Pacchetto, comunque: Bool = false) async throws { let a = archivio; _ = try await Task.detached { try a.ricevi(k, comunque: comunque) }.value; ricarica() }
+
+    /// Un file aperto da AirDrop, File o Messaggi. Con una schermata aperta, magari una ripresa in corso, il progetto non deve cambiare sotto: si aspetta.
+    func apri(_ url: URL, libera: @escaping () -> Bool) {
+        if let v = inCoda, v != url { togliDaIngresso(v) }
+        inCoda = url
+        // Se se ne sta guardando un altro, quello si chiude e tocca a questo.
+        if arrivato != nil { arrivato = nil } else { mostra(libera) }
+    }
+    private func mostra(_ libera: @escaping () -> Bool) {
+        guard !aspetta else { return }
+        aspetta = true
+        Task {
+            while !libera() { try? await Task.sleep(for: .milliseconds(700)) }
+            aspetta = false
+            guard let u = inCoda else { return }
+            inCoda = nil; mostrato = u; arrivato = await leggiProgetto(u)
+        }
+    }
+    /// La schermata del file si è chiusa: la scelta è fatta.
+    func chiudiArrivo() { if let u = mostrato { togliDaIngresso(u) }; mostrato = nil; if inCoda != nil { mostra { true } } }
+    /// Ciò che arriva da AirDrop o da Messaggi resta nella cartella d'ingresso finché non lo si toglie. I file scelti dall'utente non si toccano.
+    private func togliDaIngresso(_ u: URL) { if u.resolvingSymlinksInPath().deletingLastPathComponent().path(percentEncoded: false).trimmingCharacters(in: ["/"]) == Self.ingresso.resolvingSymlinksInPath().path(percentEncoded: false).trimmingCharacters(in: ["/"]) { try? FileManager.default.removeItem(at: u) } }
+    private static var ingresso: URL { .documentsDirectory.appending(path: "Inbox") }
+    /// Un file arrivato e mai mostrato, perché l'app si è chiusa prima.
+    func riprendiArrivo(libera: @escaping () -> Bool) {
+        guard mostrato == nil, inCoda == nil, arrivato == nil, let u = (try? FileManager.default.contentsOfDirectory(at: Self.ingresso, includingPropertiesForKeys: nil))?.first(where: { $0.pathExtension == "pianta" }) else { return }
+        apri(u, libera: libera)
+    }
+    func tieniLaMia(_ k: Pacchetto) throws { try archivio.tieniLaMia(k); ricarica() }
+    /// Il progetto com'era prima di riceverne un altro, tutto intero.
+    func tornaAPrima(_ revisione: UUID, di id: UUID) { do { try archivio.tornaAPrima(revisione, di: id); ricarica() } catch { errore = "Non riuscito: \(error.localizedDescription)" } }
+    func copiaMia(_ id: UUID, nome: String) -> Proprieta? {
+        do { let p = try archivio.copiaMia(id, nome: nome); ricarica(); return p } catch { errore = "Copia non riuscita: \(error.localizedDescription)"; return nil }
+    }
+
+    static func togliFileProgetto() {
+        let d = FileManager.default
+        for u in (try? d.contentsOfDirectory(at: d.temporaryDirectory, includingPropertiesForKeys: nil)) ?? [] where u.pathExtension == "pianta" { try? d.removeItem(at: u) }
     }
 
     private func daEsportare(_ id: UUID, _ piano: UUID, _ nord: Bool) throws -> (Proprieta, Piano) {

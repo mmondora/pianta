@@ -182,7 +182,7 @@ final class RiaperturaTest: XCTestCase {
         if !versione.waitForNonExistence(timeout: 3) { riga.tap(); XCTAssertTrue(versione.waitForNonExistence(timeout: 5)) }
     }
     /// Dove sta ogni comando della pagina della casa.
-    private static let gruppi = ["gruppo-correggi": ["Allinea stanze", "Dividi una stanza", "Nomi delle stanze", "Misure con il metro", "Muri perimetrali e portanti", "Metti il nord in alto", "Nord in alto"],
+    private static let gruppi = ["gruppo-correggi": ["Allinea stanze", "Dividi una stanza", "Nomi delle stanze", "Misure con il metro", "Muri perimetrali e portanti", "Porte e finestre", "Metti il nord in alto", "Nord in alto"],
         "gruppo-aggiungi": ["Terrazzo o veranda aperta", "Scale", "Prese, luci e riscaldamento", "Misura il Wi-Fi", "Bandierine GPS"], "gruppo-casa": ["Vista 3D", "Allinea piani", "Mappa"], "Altro": ["Rinomina", "Aggiungi un piano", "Elimina", "Importa"]]
     @MainActor private func gruppo(_ g: String, _ app: XCUIApplication) -> XCUIElement { g == "Altro" ? app.navigationBars.buttons["Altro"].firstMatch : app.buttons[g].firstMatch }
     @MainActor private func voce(_ nome: String, _ app: XCUIApplication) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND NOT identifier BEGINSWITH 'gruppo-'", nome)).firstMatch }
@@ -565,7 +565,9 @@ final class RiaperturaTest: XCTestCase {
         apri("Muri perimetrali e portanti", app)
         let strati = app.buttons["strati"].firstMatch, spessore = app.buttons["spessore"].firstMatch, muri = app.descendants(matching: .any)["pianta-muri"].firstMatch
         XCTAssertTrue(muri.waitForExistence(timeout: 5))
-        func scorri(_ e: XCUIElement) { for _ in 0..<6 where !(e.exists && e.isHittable) { app.swipeUp(velocity: .slow) } }
+        func scorri(_ e: XCUIElement) { let w = app.windows.firstMatch
+            // A passi corti: l'elenco sotto la pianta è basso e uno scorrimento intero può saltare la riga.
+            for _ in 0..<20 where !(e.exists && e.isHittable) { w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).press(forDuration: 0.05, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))) }  }
         scorri(spessore); spessore.tap(); app.buttons["Stimato"].tap()
         let minimo = app.textFields["spessore-minimo"], massimo = app.textFields["spessore-massimo"]; XCTAssertTrue(minimo.waitForExistence(timeout: 5))
         minimo.tap(); minimo.typeText("38"); massimo.tap(); massimo.typeText("38"); app.buttons["Fatto"].tap(); app.buttons["spessore-salva"].firstMatch.tap()
@@ -607,6 +609,23 @@ final class RiaperturaTest: XCTestCase {
         XCTAssertFalse(riga.exists)
     }
 
+    @MainActor func testInfissi() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication(); app.launchArguments = ["-prova-infissi"]; app.launch(); entra("Prova infissi", app)
+        apri("Porte e finestre", app)
+        let righe = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'infisso-F'")), prima = righe.firstMatch; XCTAssertTrue(prima.waitForExistence(timeout: 5)); foto("infissi-vuoti")
+        XCTAssertTrue(prima.label.contains("Da descrivere")); prima.tap()
+        func scegli(_ campo: String, _ valore: String) { let b = app.buttons[campo].firstMatch; XCTAssertTrue(b.waitForExistence(timeout: 5)); b.tap(); let x = app.buttons[valore].firstMatch; XCTAssertTrue(x.waitForExistence(timeout: 5), valore); x.tap() }
+        scegli("infisso-telaio", "PVC"); scegli("infisso-vetri", "Doppio vetro"); scegli("infisso-oscurante", "Persiane"); foto("infisso")
+        let tutte = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Tutte le finestre di'")).firstMatch; for _ in 0..<4 where !(tutte.exists && tutte.isHittable) { app.swipeUp(velocity: .slow) }
+        tutte.tap(); foto("infisso-vale"); app.buttons["infisso-salva"].firstMatch.tap()
+        XCTAssertTrue(prima.waitForExistence(timeout: 5)); foto("infissi-fatti")
+        XCTAssertEqual(righe.count, 2); for k in 0..<2 { XCTAssertTrue(righe.element(boundBy: k).label.contains("Finestra, PVC, doppio vetro, persiane"), righe.element(boundBy: k).label) }
+        // Le porte non sono state toccate. Quella fra le due stanze è una sola.
+        let porte = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'infisso-P'")); for _ in 0..<3 where porte.count < 2 { app.swipeUp(velocity: .slow) }
+        XCTAssertEqual(porte.count, 2); for k in 0..<2 { XCTAssertTrue(porte.element(boundBy: k).label.contains("Da descrivere")) }; foto("infissi-porte")
+        app.buttons["Fine"].firstMatch.tap(); XCTAssertTrue(app.buttons["gruppo-correggi"].waitForExistence(timeout: 5))
+    }
     @MainActor func testNomiEMuri() throws {
         continueAfterFailure = false
         let app = XCUIApplication(); app.launchArguments = ["-prova-due-piani"]; app.launch()
@@ -620,13 +639,16 @@ final class RiaperturaTest: XCTestCase {
         apri("Muri perimetrali e portanti", app)
         let muri = app.descendants(matching: .any)["pianta-muri"].firstMatch; XCTAssertTrue(muri.waitForExistence(timeout: 5)); sleep(1); foto("muri-proposta")
         XCTAssertEqual(muri.value as? String, "Perimetrali: 4, portanti: 1")
-        // Il divisorio è proposto portante: i tocchi lo fanno passare a normale, perimetrale e di nuovo portante.
+        // Il divisorio è proposto portante: i tocchi lo fanno passare a tutti e due, normale, perimetrale e di nuovo portante.
         let l = muri.frame.width, h = muri.frame.height, k = min((l - 24) / 7, (h - 24) / 3)
         let divisorio = muri.coordinate(withNormalizedOffset: CGVector(dx: 0.5 + 0.5 * k / l, dy: 0.5 - k / h)); 
-        for atteso in ["Perimetrali: 4, portanti: 0", "Perimetrali: 5, portanti: 0", "Perimetrali: 4, portanti: 1"] {
+        for atteso in ["Perimetrali: 5, portanti: 1", "Perimetrali: 4, portanti: 0", "Perimetrali: 5, portanti: 0", "Perimetrali: 4, portanti: 1"] {
             divisorio.tap(); XCTAssertEqual(muri.value as? String, atteso)
         }
         foto("muri-portante")
+        let insieme = app.buttons["muri-entrambi"].firstMatch; for _ in 0..<4 where !insieme.isHittable { app.swipeUp(velocity: .slow) }
+        insieme.tap(); XCTAssertEqual(muri.value as? String, "Perimetrali: 4, portanti: 5"); foto("muri-entrambi")
+        app.buttons["Ripeti la proposta"].firstMatch.tap(); XCTAssertEqual(muri.value as? String, "Perimetrali: 4, portanti: 1")
         let sopra = app.buttons["Sovrapponi Piano terra a Interrato"]
         for _ in 0..<3 where !sopra.isHittable { app.swipeUp() }
         sopra.tap()
@@ -889,6 +911,11 @@ final class RiaperturaTest: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["pianta-tetto"].firstMatch.waitForExistence(timeout: 5)); XCTAssertTrue(app.staticTexts["Falda 1"].exists && app.staticTexts["Falda 2"].exists)
         // Sul tetto non si riprendono stanze.
         XCTAssertFalse(app.buttons["Acquisisci stanze"].exists); foto("tetto-pagina")
+        // Gli strati si dicono da fuori a dentro (R57).
+        let fatto = app.buttons["tetto-strati"].firstMatch; XCTAssertTrue(fatto.label.contains("Indica gli strati")); fatto.tap()
+        app.buttons["Aggiungi uno strato"].firstMatch.tap(); let cm = app.textFields["strato-cm"]; XCTAssertTrue(cm.waitForExistence(timeout: 5)); cm.tap(); cm.typeText("4"); app.buttons["strato-ok"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["tetto-salva"].waitForExistence(timeout: 5)); foto("tetto-strati"); app.buttons["tetto-salva"].firstMatch.tap()
+        XCTAssertTrue(fatto.waitForExistence(timeout: 5)); XCTAssertTrue(fatto.label.contains("1 strato, 4 cm"), fatto.label)
         app.buttons["Vista 3D"].tap(); let scena = app.descendants(matching: .any)["scena-casa"].firstMatch; XCTAssertTrue(scena.waitForExistence(timeout: 10)); sleep(1); foto("tetto-3d")
         func valore() -> String { scena.value as? String ?? "" }
         XCTAssertTrue(valore().contains("con tetto"), valore())
@@ -1022,6 +1049,61 @@ final class RiaperturaTest: XCTestCase {
         let togli = app.buttons["Togli l'ultimo"]; XCTAssertTrue(togli.waitForExistence(timeout: 5))
         for _ in 1...3 { togli.tap() }
         sleep(1); XCTAssertFalse(esito.label.contains("angoli, circa"), esito.label); foto("confine-svuotato")
+    }
+
+    /// R58, R61: il file nasce da Condividi, e senza modifiche il numero resta.
+    @MainActor func testInviaProgetto() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication(); avviaPulita(app); entra("Casa dimostrativa", app)
+        func apriInvio() { app.buttons["Condividi"].firstMatch.tap(); let b = app.buttons["condividi-progetto"]; XCTAssertTrue(b.waitForExistence(timeout: 10)); b.tap(); XCTAssertTrue(app.staticTexts["prossima-versione"].waitForExistence(timeout: 5)) }
+        apriInvio(); XCTAssertEqual(app.staticTexts["prossima-versione"].label, "Sarà la versione 1."); foto("invia-altri")
+        app.buttons["crea-progetto"].tap(); let manda = app.buttons["manda-progetto"]; XCTAssertTrue(manda.waitForExistence(timeout: 10)); XCTAssertEqual(manda.label, "Manda la versione 1"); foto("invia-pronto")
+        // Cambiando destinazione il file va rifatto.
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == 'A un altro mio dispositivo'")).firstMatch.tap(); XCTAssertTrue(app.buttons["crea-progetto"].waitForExistence(timeout: 5)); foto("invia-mio")
+        app.navigationBars["Manda il progetto"].buttons["Fine"].tap(); app.terminate(); app.launch(); entra("Casa dimostrativa", app); apriInvio()
+        XCTAssertTrue(app.staticTexts["prossima-versione"].label.hasPrefix("È ancora la versione 1"), app.staticTexts["prossima-versione"].label)
+    }
+
+    /// R59, R60: un progetto di un'altra persona si guarda, si aggiorna, si copia, e si torna indietro.
+    @MainActor func testRiceviProgetto() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication(); app.launchArguments = ["-prova-arriva", "altri"]; app.launch()
+        let aggiungi = app.buttons["Aggiungi"]; XCTAssertTrue(aggiungi.waitForExistence(timeout: 15)); foto("arrivo-nuovo"); aggiungi.tap()
+        app.launchArguments = []; XCTAssertTrue(app.staticTexts["Ricevuto, versione 1"].waitForExistence(timeout: 5)); foto("arrivo-elenco")
+        entra("Casa di prova", app); let v = app.staticTexts["versione-ricevuta"]; XCTAssertTrue(v.waitForExistence(timeout: 5)); XCTAssertTrue(v.label.hasPrefix("Versione 1, ricevuta il"), v.label); foto("ricevuto-pagina")
+        for b in ["gruppo-correggi", "gruppo-aggiungi", "manca", "Acquisisci stanze", "Altro"] { XCTAssertFalse(app.buttons[b].exists, b) }
+        app.buttons["Condividi"].firstMatch.tap(); XCTAssertTrue(app.staticTexts["Questo progetto l'hai ricevuto: può mandarlo solo chi ne è autore."].waitForExistence(timeout: 10)); XCTAssertFalse(app.buttons["condividi-progetto"].exists); foto("ricevuto-condividi")
+        app.swipeDown(velocity: .fast); app.terminate(); app.launch(); entra("Casa di prova", app); archivio(app)
+        XCTAssertTrue(app.staticTexts["Nota per tutti"].waitForExistence(timeout: 5)); XCTAssertFalse(app.textFields["nota-testo"].exists || app.textViews["nota-testo"].exists); foto("ricevuto-archivio")
+        app.navigationBars.buttons.firstMatch.tap(); app.buttons["Fai una copia mia"].firstMatch.tap()
+        let crea = app.alerts.buttons["Crea"]; XCTAssertTrue(crea.waitForExistence(timeout: 5)); foto("copia-mia"); crea.tap(); app.alerts.buttons["OK"].tap()
+        app.navigationBars.buttons.firstMatch.tap(); entra("Casa di prova, copia mia", app); XCTAssertTrue(app.buttons["gruppo-correggi"].waitForExistence(timeout: 5)); XCTAssertFalse(app.staticTexts["versione-ricevuta"].exists)
+        // La versione dopo.
+        app.terminate(); app.launchArguments = ["-prova-arriva", "altri+"]; app.launch()
+        let aggiorna = app.buttons["Aggiorna alla versione 2"]; XCTAssertTrue(aggiorna.waitForExistence(timeout: 15)); XCTAssertEqual(app.staticTexts["arrivo-esito"].label, "Tu hai la versione 1."); foto("arrivo-aggiorna"); aggiorna.tap()
+        app.launchArguments = []; XCTAssertTrue(app.staticTexts["Ricevuto, versione 2"].waitForExistence(timeout: 5)); entra("Casa di prova", app); XCTAssertTrue(app.staticTexts["Stanza nuova"].waitForExistence(timeout: 5))
+        archivio(app); let gruppo = app.staticTexts["Versioni precedenti"].firstMatch; XCTAssertTrue(gruppo.waitForExistence(timeout: 5)); gruppo.tap()
+        let prima = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Prima di ricevere la 2'")).firstMatch; XCTAssertTrue(prima.waitForExistence(timeout: 5)); foto("ricevuto-versioni"); prima.tap()
+        app.alerts.buttons["Torna a com'era"].tap(); app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(v.waitForExistence(timeout: 5)); XCTAssertTrue(v.label.hasPrefix("Versione 1"), v.label); XCTAssertFalse(app.staticTexts["Stanza nuova"].exists)
+    }
+
+    /// R60: cambiato qui e nel file, decide l'utente e l'altra versione si recupera.
+    @MainActor func testAggiornaEConflitto() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication(); app.launchArguments = ["-prova-arriva", "mio"]; app.launch()
+        let aggiungi = app.buttons["Aggiungi"]; XCTAssertTrue(aggiungi.waitForExistence(timeout: 15)); aggiungi.tap(); app.launchArguments = []
+        entra("Casa di prova", app); XCTAssertTrue(app.buttons["gruppo-correggi"].waitForExistence(timeout: 5))
+        app.buttons["Altro"].firstMatch.tap(); app.buttons["Rinomina proprietà"].firstMatch.tap(); let nome = app.alerts.textFields.firstMatch; XCTAssertTrue(nome.waitForExistence(timeout: 5)); nome.tap(); nome.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40) + "Casa di prova qui"); app.alerts.buttons["Salva"].tap()
+        XCTAssertTrue(app.navigationBars["Casa di prova qui"].waitForExistence(timeout: 5))
+        app.terminate(); app.launchArguments = ["-prova-arriva", "mio+"]; app.launch(); let usa = app.buttons["Usa quella arrivata"]; XCTAssertTrue(usa.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["arrivo-esito"].label.hasPrefix("Modificato su tutti e due"), app.staticTexts["arrivo-esito"].label); XCTAssertTrue(app.buttons["Tieni la mia"].exists); foto("arrivo-conflitto"); usa.tap()
+        app.launchArguments = []; entra("Casa di prova", app); XCTAssertTrue(app.staticTexts["Stanza nuova"].waitForExistence(timeout: 5)); XCTAssertTrue(app.buttons["gruppo-correggi"].exists)
+        // Il file accettato non torna a presentarsi.
+        app.terminate(); app.launch(); sleep(4); XCTAssertFalse(app.navigationBars["Progetto ricevuto"].exists); entra("Casa di prova", app)
+        archivio(app); XCTAssertTrue(vedi("Versioni precedenti", app)); app.staticTexts["Versioni precedenti"].firstMatch.tap()
+        let prima = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Prima di ricevere la 2'")).firstMatch; XCTAssertTrue(prima.waitForExistence(timeout: 5)); prima.tap(); app.alerts.buttons["Torna a com'era"].tap(); app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Casa di prova qui"].waitForExistence(timeout: 5)); foto("conflitto-ripreso")
     }
 
     @MainActor private func avviaPulita(_ app: XCUIApplication) {

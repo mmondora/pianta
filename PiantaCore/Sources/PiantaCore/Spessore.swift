@@ -74,7 +74,7 @@ extension Piano {
         guard let g = facce.first(where: { $0.id == m.id }) else { return nil }
         let sue = altro.facce
         return altro.muriMaestri.filter { k in
-            guard k.ruolo == m.ruolo, let h = sue.first(where: { $0.id == k.id }) else { return false }
+            guard k.ruolo.simile(a: m.ruolo), let h = sue.first(where: { $0.id == k.id }) else { return false }
             return abs(g.interno.x * h.interno.x + g.interno.z * h.interno.z) > 0.98 && abs((h.medio.x - g.medio.x) * g.interno.x + (h.medio.z - g.medio.z) * g.interno.z) < 1
         }.max { $0.lunghezza < $1.lunghezza }
     }
@@ -90,7 +90,7 @@ extension Sovrapposizione {
             let l = hypot(a.b.x - a.a.x, a.b.z - a.a.z); guard l > 0.05 else { continue }
             let u = Punto((a.b.x - a.a.x) / l, 0, (a.b.z - a.a.z) / l)
             let vicini = fisse.compactMap { b -> (d: Double, w: Double)? in
-                guard b.superficie.ruolo == a.superficie.ruolo, a.interno.x * b.interno.x + a.interno.z * b.interno.z > 0.98 else { return nil }
+                guard let x = a.superficie.ruolo, b.superficie.ruolo?.simile(a: x) == true, a.interno.x * b.interno.x + a.interno.z * b.interno.z > 0.98 else { return nil }
                 let t = [b.a, b.b].map { ($0.x - a.a.x) * u.x + ($0.z - a.a.z) * u.z }, w = min(l, t.max()!) - max(0, t.min()!)
                 let d = abs((b.medio.x - a.medio.x) * a.interno.x + (b.medio.z - a.medio.z) * a.interno.z)
                 return w > 0.3 && d < 0.8 ? (d, w) : nil

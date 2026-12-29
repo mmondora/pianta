@@ -118,7 +118,7 @@ public enum DXF {
                 }
             }
             for e in Disegno(piano).elementi {
-                let livello = switch e.superficie.tipo { case .porta: "PORTE"; case .finestra: "FINESTRE"; case .apertura: "APERTURE"; default: e.superficie.ruolo == .portante ? "MURI_PORTANTI" : e.superficie.ruolo == .perimetrale ? "MURI_PERIMETRALI" : "MURI" }
+                let livello = switch e.superficie.tipo { case .porta: "PORTE"; case .finestra: "FINESTRE"; case .apertura: "APERTURE"; default: e.superficie.ruolo?.regge == true ? "MURI_PORTANTI" : e.superficie.ruolo == .perimetrale ? "MURI_PERIMETRALI" : "MURI" }
                 linea(e.a, e.b, livello)
                 // Le quote di porte e finestre stanno più all'interno, per non coprire quella del muro.
                 let d = e.superficie.tipo == .muro ? 0.18 : 0.40

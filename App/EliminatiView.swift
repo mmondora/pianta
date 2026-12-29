@@ -10,7 +10,7 @@ struct EliminatiView: View {
 
     var body: some View {
         let v = modello.eliminati[proprietaID] ?? [], illeggibili = modello.eliminatiIlleggibili.contains(proprietaID)
-        if !v.isEmpty || illeggibili || messaggio != nil {
+        if !modello.soloLettura(proprietaID), !v.isEmpty || illeggibili || messaggio != nil {
             Section {
                 DisclosureGroup("Eliminati (\(v.count))") {
                     ForEach(v) { e in

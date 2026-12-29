@@ -243,7 +243,7 @@ private struct RigaImpianto: View {
 
     var body: some View {
         let i = impianto
-        Button { aperto = true } label: {
+        Button { if !modello.soloLettura(proprietaID) { aperto = true } } label: {
             HStack {
                 Image(systemName: i.tipo.icona).foregroundStyle(i.tipo.colore).frame(width: 28)
                 VStack(alignment: .leading) {

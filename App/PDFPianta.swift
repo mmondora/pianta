@@ -44,7 +44,7 @@ struct PDFPianta {
                 let dati = [x.gradini.map { "\($0) gradini" }, x.alzata.map { "alti \(Disegno.metri($0 * 100)) cm*" }, x.dislivello.map { "dislivello \(Disegno.metri($0)) m" }].compactMap { $0 }
                 s.testo(([segno] + dati).joined(separator: ", ") + ".", .systemFont(ofSize: 10))
             }
-            for m in piano.muriMaestri where m.ruolo == .portante {
+            for m in piano.muriMaestri where m.ruolo.regge {
                 s.testo("Muro indicato come portante: lungo \(Disegno.metri(m.lunghezza)) m" + (piano.descrizioneSpessore(m).map { ", spessore: \($0)" } ?? "") + ". Indicazione di chi ha fatto il rilievo, non una verifica strutturale.", .systemFont(ofSize: 10))
             }
             if let q = Disegno.confronto(piano.stanze.flatMap(\.superfici)) {
@@ -101,7 +101,7 @@ struct PDFPianta {
         // I muri prima: porte e finestre restano visibili sopra.
         for e in d.elementi.filter({ $0.superficie.tipo == .muro }) + d.elementi.filter({ $0.superficie.tipo != .muro }) {
             let (colore, spessore): (UIColor, Double) = switch e.superficie.tipo {
-            case .muro: (.black, e.superficie.ruolo == .portante ? 5 : e.superficie.ruolo == .perimetrale ? 3.5 : 2); case .porta: (.systemOrange, 4); case .finestra: (.systemBlue, 4); default: (.lightGray, 4)
+            case .muro: (.black, e.superficie.ruolo?.regge == true ? 5 : e.superficie.ruolo == .perimetrale ? 3.5 : 2); case .porta: (.systemOrange, 4); case .finestra: (.systemBlue, 4); default: (.lightGray, 4)
             }
             g.setStrokeColor(colore.cgColor); g.setLineWidth(spessore)
             g.move(to: q(e.a)); g.addLine(to: q(e.b)); g.strokePath()

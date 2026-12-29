@@ -1,7 +1,15 @@
 import Foundation
 
 /// Ruolo di un muro nella casa, indicato dall'utente. Non è una verifica strutturale.
-public enum RuoloMuro: String, Codable, Sendable, CaseIterable { case perimetrale, portante }
+/// Un muro perimetrale può anche reggere la casa: sono due cose diverse, e il terzo valore dice tutte e due (M15).
+public enum RuoloMuro: String, Codable, Sendable, CaseIterable {
+    case perimetrale, portante, entrambi = "perimetrale portante"
+    public var esterno: Bool { self != .portante }
+    public var regge: Bool { self != .perimetrale }
+    /// Lo stesso muro può essere segnato in modo più completo su un piano che su un altro.
+    public func simile(a r: RuoloMuro) -> Bool { (esterno && r.esterno) || (regge && r.regge) }
+    public var nome: String { switch self { case .perimetrale: "Perimetrale"; case .portante: "Portante"; case .entrambi: "Perimetrale e portante" } }
+}
 
 extension Piano {
     /// Due facce più lontane di così sono di muri diversi: deve bastare al muro più spesso ammesso.
@@ -33,16 +41,10 @@ extension Piano {
 
     /// Proposta da correggere: perimetrali i muri con il vuoto fuori, portante la fila interna di muri più lunga che attraversa la casa.
     public var ruoliProposti: [UUID: RuoloMuro] {
-        let f = facce, pavimenti = stanze.filter { !$0.allAperto }.flatMap(\.superfici).filter { $0.tipo == .pavimento }.map(Geometria.contorno)
+        let f = facce, pavimenti = pavimentiInterni
         guard !pavimenti.isEmpty else { return [:] }
         var r: [UUID: RuoloMuro] = [:]
-        for m in f {
-            let fuori = [0.2, 0.5, 0.8].filter { t in
-                let x = m.a.x + (m.b.x - m.a.x) * t, z = m.a.z + (m.b.z - m.a.z) * t
-                return ![0.75, 1.25].contains { d in pavimenti.contains { Geometria.contiene($0, Punto(x - m.interno.x * d, 0, z - m.interno.z * d)) } }
-            }
-            if fuori.count >= 2 { r[m.id] = .perimetrale }
-        }
+        for m in f where daFuori(m, pavimenti) { r[m.id] = .perimetrale }
         let interni = f.filter { r[$0.id] == nil }
         var migliore: (id: [UUID], lungo: Double) = ([], 0)
         for m in interni where m.superficie.larghezza > 1 {
@@ -120,7 +122,7 @@ public struct Sovrapposizione: Sendable, Equatable {
                      : Faccia(ruolo: r, lungoX: false, q: (a.x + b.x) / 2, t0: min(a.z, b.z), t1: max(a.z, b.z), verso: n.x)
         }
     }
-    private static func corrispondono(_ m: Faccia, _ n: Faccia) -> Bool { m.ruolo == n.ruolo && m.lungoX == n.lungoX && m.verso * n.verso > 0 }
+    private static func corrispondono(_ m: Faccia, _ n: Faccia) -> Bool { m.ruolo.simile(a: n.ruolo) && m.lungoX == n.lungoX && m.verso * n.verso > 0 }
 
     /// Parte dei muri segnati di `a` che cade su un muro uguale di `b`, da 0 a 1, spostando `a` di `d`. I due piani devono già avere i muri lungo gli assi.
     static func concordanza(_ a: Piano, su b: Piano, spostato d: Punto) -> Double {

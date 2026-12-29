@@ -14,4 +14,5 @@ Sul dispositivo, da eseguire:
 10. Riapri l'app, indica sulla pianta dove sei e acquisisci una stanza nuova: controlla che combaci con quelle vicine.
 11. Colloca la casa sulla mappa, apri Vista 3D e controlla che ciò che vedi in lontananza da una finestra sia da quella parte.
 12. Segna un angolo del giardino con il GPS e uno sulla mappa, e confronta con una misura a terra.
+13. Da Condividi crea il progetto per un'altra persona, mandalo a un secondo telefono con Pianta e aprilo toccandolo: deve mostrare la versione e non lasciarsi modificare. Cambia una stanza, rimandalo e aggiorna.
 Da misurare: FPS, memoria, batteria, deriva, errore metrico.
