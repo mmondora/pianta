@@ -8,7 +8,8 @@ struct CondividiView: View {
     @Environment(ModelloApp.self) private var modello
     @State private var html: URL?
     @State private var pdf: URL?
-    @State private var dxf: URL?
+    @State private var dxf: [ModelloApp.FileDXF] = []
+    @State private var daAllineare = false
     @State private var modelli: [UUID: URL] = [:]
     @State private var errori: [String] = []
     @State private var pronto = false
@@ -35,8 +36,12 @@ struct CondividiView: View {
             if let piano, !piano.stanze.isEmpty {
                 Section {
                     file("PDF", "Pianta in scala, misure e note autorizzate", pdf)
-                    file("DXF", "Per programmi CAD, in millimetri", dxf)
                 } header: { Text(piano.nome) }
+            }
+            if !dxf.isEmpty {
+                Section { ForEach(dxf) { file("DXF · \($0.nome)", $0.dettaglio, $0.url) } } header: { Text("Per programmi CAD") } footer: { Text(notaDXF) }
+            }
+            if let piano, !piano.stanze.isEmpty {
                 Section {
                     ForEach(piano.stanze.filter { !$0.allAperto }) { s in
                         if let u = modelli[s.id] { file("USDZ · \(s.nome)", s.divisaDa == nil ? "Modello 3D della stanza" : "Scansione intera, com'era prima di dividere o ritagliare la stanza", u) }
@@ -70,7 +75,17 @@ struct CondividiView: View {
             do { mappa = try modello.esportaMappa(proprieta.id) } catch { errori.append("File per la mappa non creati: \(error.localizedDescription)"); conPosizione = false }
         }
         // Il file va rifatto: togliere il nord significa non scriverlo.
-        .onChange(of: conNord) { pronto = false; errori = []; html = nil; pdf = nil; dxf = nil; Task { await prepara() } }
+        .onChange(of: conNord) { pronto = false; errori = []; html = nil; pdf = nil; dxf = []; Task { await prepara() } }
+    }
+
+    private var notaDXF: String {
+        var n = ["In millimetri."]
+        if dxf.count > 1 { n.append("Nel rilievo intero ogni piano è alla sua quota e ha i suoi livelli: nel CAD si accendono uno alla volta.") }
+        if daAllineare, dxf.count > 1 { n.append("Lì i piani sono già allineati, nel rilievo non ancora: usa Allinea piani per salvarli così.") }
+        n.append(dxf.contains { $0.id == TettoInCasa.id.uuidString } ? "Il tetto viene dai muri inclinati dell'ultimo piano; la sporgenza è indicativa." : "Il tetto non c'è: serve un ultimo piano con i muri inclinati misurati.")
+        let k = proprieta.stanze.filter { !$0.posata }.map(\.nome)
+        if !k.isEmpty { n.append("Posizione da confermare: \(k.joined(separator: ", ")).") }
+        return n.joined(separator: " ")
     }
 
     @ViewBuilder private func file(_ nome: String, _ dettaglio: String, _ u: URL?) -> some View {
@@ -87,9 +102,9 @@ struct CondividiView: View {
             do { return try f() } catch { errori.append("\(nome) non creato: \(error.localizedDescription)"); return nil }
         }
         html = prova("HTML") { try modello.esporta(proprieta.id, nord: conNord) }
+        do { (dxf, daAllineare) = try await modello.esportaDXF(proprieta.id, nord: conNord) } catch { errori.append("DXF non creato: \(error.localizedDescription)") }
         if let piano, !piano.stanze.isEmpty {
             pdf = prova("PDF") { try modello.esportaPDF(proprieta.id, piano: piano.id, nord: conNord) }
-            dxf = prova("DXF") { try modello.esportaDXF(proprieta.id, piano: piano.id, nord: conNord) }
             // L'USDZ non dipende dal nord: si prepara una volta sola.
             for s in piano.stanze where modelli[s.id] == nil {
                 // L'USDZ nasce dalla scansione: di una stanza divisa c'è solo quello intero.

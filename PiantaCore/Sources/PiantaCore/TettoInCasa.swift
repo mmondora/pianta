@@ -45,6 +45,12 @@ public struct TettoInCasa: Sendable, Equatable {
         }
     }
 
+    /// Lo stesso tetto senza niente che dica dov'è il nord.
+    var senzaNord: Self { Self(copre: copre, nomeCoperto: nomeCoperto, falde: falde.enumerated().map { i, f in Falda(nome: "Falda \(i + 1)", angoli: f.angoli, pendenza: f.pendenza, esposizione: nil, area: f.area) }, sporgenza: sporgenza, colmo: colmo, gronda: gronda) }
+    private init(copre: UUID, nomeCoperto: String, falde: [Falda], sporgenza: Double, colmo: Double, gronda: Double) {
+        self.copre = copre; self.nomeCoperto = nomeCoperto; self.falde = falde; self.sporgenza = sporgenza; self.colmo = colmo; self.gronda = gronda
+    }
+
     /// Vero se il punto sta sul tetto, e non sotto o in giardino. Nelle coordinate del piano coperto.
     func contiene(_ p: Punto) -> Bool {
         falde.contains { f in

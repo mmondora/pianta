@@ -223,9 +223,23 @@ final class ModelloApp {
         return try scrivi(PDFPianta.crea(p, piano: f), [p.nome, f.nome], "pdf")
     }
 
-    func esportaDXF(_ id: UUID, piano: UUID, nord: Bool) throws -> URL {
-        let (p, f) = try daEsportare(id, piano, nord)
-        return try scrivi(Data(DXF.scrivi(f, scale: p.segniScale(su: f.id)).utf8), [p.nome, f.nome], "dxf")
+    struct FileDXF: Identifiable, Sendable { let id: String, nome: String, dettaglio: String, url: URL }
+    /// Tutto il rilievo, il tetto se è misurato e ogni piano (R53). `daAllineare`: nel file intero i piani sono allineati, nel rilievo no.
+    func esportaDXF(_ id: UUID, nord: Bool) async throws -> (file: [FileDXF], daAllineare: Bool) {
+        guard salvaBozze(id), let p = trova(id) else { throw ErrorePianta.datiAssenti }
+        // Con una casa grande allineare i piani richiede tempo: la schermata non deve aspettare.
+        guard let d = await Task.detached(operation: { DXF.fogli(p, nord: nord) }).value else { return ([], false) }
+        var fogli = d.piani.map { (id: $0.id.uuidString, nome: $0.nome, dettaglio: "Pianta del piano", testo: $0.testo) }
+        if let t = d.tetto { fogli.insert((TettoInCasa.id.uuidString, TettoInCasa.nome, "Falde alla loro altezza", t), at: 0) }
+        // Con un piano solo e senza tetto il rilievo intero sarebbe lo stesso disegno.
+        if fogli.count > 1 { fogli.insert(("tutto", "Tutto il rilievo", (d.piani.count == 1 ? "1 piano" : "\(d.piani.count) piani") + (d.tetto == nil ? ", senza tetto" : " e tetto"), d.intero), at: 0) }
+        // Due piani possono chiamarsi uguale, e un nome lungo viene accorciato: ogni file ha comunque il suo.
+        var presi: Set<String> = []
+        return try (fogli.map { f in
+            var nome = [p.nome, f.nome], n = 2
+            while !presi.insert(Self.nomeFile(nome).lowercased()).inserted { nome = ["\(n)", p.nome, f.nome]; n += 1 }
+            return FileDXF(id: f.id, nome: f.nome, dettaglio: f.dettaglio, url: try scrivi(Data(f.testo.utf8), nome, "dxf"))
+        }, d.daAllineare)
     }
 
     /// File che dicono dove si trova la casa: solo su richiesta esplicita.

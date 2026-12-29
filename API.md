@@ -3,7 +3,7 @@ Nessuna API su Internet. Il file di scambio è HTML con il JSON del modello in `
 
 Esportazioni dall'app:
 - PDF A4 del piano: pianta in scala, tabella delle misure, note autorizzate.
-- DXF ASCII R12 del piano, in millimetri; Y del disegno è -Z. Livelli: PAVIMENTI, MURI, PORTE, FINESTRE, APERTURE, OGGETTI, QUOTE, NOMI.
+- DXF ASCII R12, in millimetri; Y del disegno è -Z. Di un piano, a quota zero: livelli PAVIMENTI, MURI, MURI_PERIMETRALI, MURI_PORTANTI, PORTE, FINESTRE, APERTURE, OGGETTI, SCALE, QUOTE, NOMI, NORD. Del tetto: TETTO_FALDE (3DFACE), TETTO_CONTORNI, TETTO_NOMI. Di tutto il rilievo: gli stessi livelli con davanti numero e nome del piano, dal basso (per esempio `2_PIANO_TERRA_MURI`), Z alla quota del piano, più quelli del tetto.
 - KML, KMZ (ZIP non compresso con `doc.kml`) e GeoJSON, solo su richiesta: contengono la posizione della casa.
 - USDZ di una stanza, generato da RoomPlan dalla scansione originale.
 

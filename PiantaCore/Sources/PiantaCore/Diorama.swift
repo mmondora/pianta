@@ -61,7 +61,7 @@ extension Proprieta {
         // Senza una cima inclinata non c'è tetto, e non serve allineare tutta la casa per saperlo.
         guard let f = pianoSottoIlTetto, f.stanze.contains(where: { $0.superfici.contains { $0.tipo == .muro && $0.contorno.count > 3 } }) else { return nil }
         // Stanze a quote diverse: un'altezza sola per tutte, quella del pavimento principale.
-        let suolo = f.riferimentoQuota.flatMap(Allineamento.quota) ?? f.quota
+        let suolo = f.quotaPavimento
         guard let (d, piani) = conDisegno(suolo: suolo), let t = d.tetto, let k = piani[f.id]?.inversa else { return nil }
         return TettoInCasa(t, copre: f, nord: nord(su: f.id)?.gradi) { let q = k.applica(Punto($0[0], 0, $0[1])); return Punto(q.x, suolo + $0[2], q.z) }
     }

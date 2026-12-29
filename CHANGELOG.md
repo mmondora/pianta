@@ -1,4 +1,7 @@
 # Modifiche
+## 0.40
+- DXF per piano o per tutto il rilievo, tetto compreso (R53). Condividi elenca un file intero, uno per il tetto e uno per ogni piano. Nel file intero ogni piano è alla sua quota e ha i suoi livelli; il tetto è in 3D. Il file del singolo piano non cambia. Formato dati invariato (22).
+
 ## 0.39
 - Copia dei dati, in Impostazioni: salva una copia completa di una proprietà in una cartella e la riporta in un'altra installazione di Pianta (R52). Non sostituisce una proprietà già presente e rifiuta una copia incompleta. Formato dati invariato (22); la copia ha un indice suo, `copia.json` versione 1.
 

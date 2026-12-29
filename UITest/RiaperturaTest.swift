@@ -28,7 +28,9 @@ final class RiaperturaTest: XCTestCase {
         XCTAssertFalse(app.buttons["Salva testo"].exists, "il testo visibile va salvato prima di condividere"); indietro(app)
         app.buttons["Condividi"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Copia per il browser"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["DXF"].waitForExistence(timeout: 10) && app.staticTexts["PDF"].exists)
+        XCTAssertTrue(app.staticTexts["PDF"].waitForExistence(timeout: 10)); let cad = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'DXF ·'")).firstMatch
+        for _ in 0..<4 where !cad.exists { app.swipeUp() }
+        XCTAssertTrue(cad.waitForExistence(timeout: 5))
         foto("condivisione")
     }
 
@@ -282,7 +284,7 @@ final class RiaperturaTest: XCTestCase {
         // Lasciato acceso, alla riapertura è di nuovo spento.
         posizione.switches.firstMatch.tap(); XCTAssertTrue(app.staticTexts["KML"].waitForExistence(timeout: 5))
         // Prima scende l'elenco, poi si chiude il foglio.
-        let foglio = app.staticTexts["DXF"]
+        let foglio = app.staticTexts["PDF"]
         for _ in 0..<5 where foglio.exists || posizione.exists {
             let f = app.windows.firstMatch; f.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).press(forDuration: 0.05, thenDragTo: f.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
             usleep(700_000)
@@ -826,6 +828,13 @@ final class RiaperturaTest: XCTestCase {
         app.segmentedControls.buttons["Tetto"].tap(); sleep(1); XCTAssertTrue(valore().contains("con tetto"), valore())
         app.buttons["Cammina dentro"].tap(); sleep(1); XCTAssertFalse(valore().contains("con tetto"), valore()); foto("tetto-dentro")
         app.buttons["Esci"].tap(); app.navigationBars.buttons["Fine"].firstMatch.tap()
+        // Dal tetto si condividono il rilievo intero, il tetto e ogni piano (R53).
+        app.buttons["Condividi"].firstMatch.tap(); XCTAssertTrue(app.staticTexts["DXF · Tutto il rilievo"].waitForExistence(timeout: 10)); app.swipeUp()
+        for n in ["Tutto il rilievo", "Tetto", "Attico", "Piano terra"] { XCTAssertTrue(app.staticTexts["DXF · " + n].waitForExistence(timeout: 5), n) }
+        XCTAssertTrue(app.staticTexts["2 piani e tetto"].exists); foto("dxf-elenco")
+        let intero = app.staticTexts["DXF · Tutto il rilievo"], finestra = app.windows.firstMatch
+        for _ in 0..<5 where intero.exists { finestra.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).press(forDuration: 0.05, thenDragTo: finestra.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95))); usleep(700_000) }
+        XCTAssertTrue(intero.waitForNonExistence(timeout: 5))
         // Tornando su un piano vero tornano i suoi comandi.
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Piano'")).firstMatch.tap(); app.buttons["Attico"].tap(); XCTAssertTrue(app.buttons["Acquisisci stanze"].waitForExistence(timeout: 5))
     }

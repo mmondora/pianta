@@ -46,6 +46,8 @@ extension Piano {
         let h = stanze.filter { !$0.allAperto && !$0.vanoScala && !vani.contains($0.id) }.compactMap(\.altezzaPareti).sorted(); return h.isEmpty ? nil : h[h.count / 2]
     }
     /// La stanza che dà la quota: un vano scala solo se non c'è altro.
+    /// `quota` è quella della prima stanza ripresa, che può essere una scala o un terrazzo: questa è del pavimento principale.
+    var quotaPavimento: Double { riferimentoQuota.flatMap(Allineamento.quota) ?? quota }
     var riferimentoQuota: Stanza? { Allineamento.riferimento(stanze.filter { !$0.allAperto && !$0.vanoScala && Allineamento.quota($0) != nil }) ?? Allineamento.riferimento(stanze) }
     /// Il pavimento di una stanza; in un vano scala la scansione può aver preso un pianerottolo, e allora vale il piano.
     func pavimento(di s: Stanza) -> Double? {

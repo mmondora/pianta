@@ -18,7 +18,7 @@
 - Le versioni dello Studio non tornano nell'app: al rientro arriva solo lo stato attuale.
 - Una misura a mano allunga il muro in parti uguali dai due lati: gli angoli possono non chiudersi e l'area del pavimento non cambia.
 - L'USDZ contiene la scansione originale, senza misure a mano né modifiche, ed è uno per stanza. Provato solo con una stanza simulata.
-- Il DXF è stato riletto con ezdxf, non ancora con AutoCAD o FreeCAD.
+- Il DXF è stato riletto con ezdxf, anche quello di tutto il rilievo, non ancora con AutoCAD o FreeCAD. Nel file intero i piani sono piante alla loro quota: i muri non hanno altezza, solo il tetto è in 3D, e le stanze di un piano stanno tutte alla quota del piano.
 - Soffitti non modellati: la pendenza si vede solo nel contorno delle pareti.
 - Le misure non hanno valore catastale.
 - Avviata da Xcode con la validazione Metal, l'app si ferma durante la ripresa per un'asserzione nel rendering di sistema (`tonemapLUT`, iOS 27.2.1). Lo schema la disattiva; resta da confermare una ripresa completa dall'icona.

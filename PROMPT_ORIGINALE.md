@@ -60,6 +60,7 @@ Dalla più vecchia. L'ultima colonna dice dove sono finite: le sigle sono in SEM
 | 2026-12-28 | Fai un backup e tieni da parte i miei dati se dovessi installare la app da' TestFlight non voglio perdere nulla ma importare | R52 |
 | 2026-12-29 | Voglio rendere GitHub di pianta pubblico | R51 |
 | 2026-12-29 | Si. Metti una nota tipo [altri miei progetti] con avatar e pagami un caffè e licenza mit. | R51, README.md, LICENSE |
+| 2026-12-29 | Esporta in dxf deve essere per piano o per tutto il rilievo, tetto compreso. | R53 |
 
 ## Prompt iniziale, 24 dicembre 2026
 Superato in un punto: il prototipo 0.5 è stato abbandonato e l'app è ripartita da zero ("Lascia perdere il prototipo, inizia.").

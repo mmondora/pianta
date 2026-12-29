@@ -13,3 +13,4 @@
 - 2026-12-26: la casa in 3D sta su una foto dall'alto di MapKit stesa sotto il modello, non dentro la mappa 3D di Apple: MapKit non permette di aggiungere modelli 3D con API pubbliche. La foto è intera, con il marchio di Apple, e non si conserva. Il paesaggio lontano viene da Sentinel-2 e Terrain Tiles, come nel diorama.
 - 2026-12-26: collocando la casa sulla mappa non si salva un secondo angolo: il giro diventa il nord indicato a mano. Le letture della bussola restano, così un disaccordo si vede.
 - 2026-12-26: "Allinea piani" non dà per buona la prima rampa vicina, che in una scala a due rampe può essere l'altra: prova più posizioni e sceglie quella in cui coincidono più muri e scale.
+- 2026-12-29: il DXF di tutto il rilievo tiene i piani uno sull'altro alla loro quota, con livelli per piano, e non affiancati: così le parti in verticale si corrispondono e nel CAD si accende un piano alla volta. Chi vuole una pianta sola usa il file del piano.
