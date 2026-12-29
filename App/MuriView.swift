@@ -18,6 +18,9 @@ struct MuriView: View {
     @State private var altri = true
     @State private var sovrapponi: Coppia?
     @State private var spessore: MuroScelto?
+    @State private var strati: MuroScelto?
+    @State private var tramezzi: Tramezzo?
+    struct Tramezzo: Identifiable { let id: UUID }
     @State private var fallito = false
     @State private var visti: Set<UUID> = []
     /// Il piano appena aperto perché va controllato prima di sovrapporre.
@@ -50,6 +53,8 @@ struct MuriView: View {
         .alert("Controlla prima i muri di \(daControllare ?? "")", isPresented: Binding { daControllare != nil } set: { if !$0 { daControllare = nil } }) { Button("OK") {} } message: { Text("Li vedi ora sulla pianta: sono una proposta. Correggili se serve, poi torna sull'altro piano e ripeti la sovrapposizione.") }
         .onAppear(perform: prepara).onChange(of: pianoID) { prepara() }
         .fullScreenCover(item: $spessore) { SpessoreView(proprietaID: proprietaID, pianoID: $0.piano, muroID: $0.id, ruoli: ruoli) }
+        .fullScreenCover(item: $tramezzi) { TramezziView(proprietaID: proprietaID, pianoID: $0.id) }
+        .fullScreenCover(item: $strati) { StratiView(proprietaID: proprietaID, pianoID: $0.piano, muroID: $0.id, ruoli: ruoli) }
         .fullScreenCover(item: $sovrapponi) { SovrapponiView(proprietaID: proprietaID, mossoID: $0.mosso, fissoID: $0.fisso) }
     }
 
@@ -75,9 +80,13 @@ struct MuriView: View {
                             if let d = piano.descrizioneSpessore(m) { Text("Spessore: \(d)").font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("spessore-noto") }
                         }
                         Button(piano.indicato(per: m) == nil ? "Indica lo spessore" : "Cambia lo spessore", systemImage: "arrow.left.and.right") { spessore = MuroScelto(piano: piano.id, id: m.id) }.accessibilityIdentifier(m.ruolo == .portante ? "spessore" : "spessore-perimetrale")
+                        Button(piano.strati(di: m).map { "Strati: \($0.strati.count)" } ?? "Com'è fatto dentro", systemImage: "square.3.layers.3d") { strati = MuroScelto(piano: piano.id, id: m.id) }.accessibilityIdentifier(m.ruolo == .portante ? "strati" : "strati-perimetrale")
                     }
                     if piano.muriMaestri.isEmpty { Text("Nessun muro segnato.").foregroundStyle(.secondary) }
                     Button("Ripeti la proposta", systemImage: "wand.and.stars") { ruoli[piano.id] = piano.ruoliProposti; proposti.insert(piano.id) }
+                }
+                Section("Muri non segnati") {
+                    Button { tramezzi = Tramezzo(id: piano.id) } label: { Label { VStack(alignment: .leading) { Text("Tramezzi"); Text(piano.tramezzi?.descrizione ?? "Indica spessore e strati").font(.footnote).foregroundStyle(Color(.secondaryLabel)) } } icon: { Image(systemName: "square.split.2x1") } }.accessibilityElement(children: .combine).accessibilityIdentifier("tramezzi")
                 }
                 if tutti.count > 1 {
                     Section {

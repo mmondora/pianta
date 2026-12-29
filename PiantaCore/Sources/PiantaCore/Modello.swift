@@ -190,6 +190,10 @@ public struct Piano: Codable, Sendable, Equatable, Identifiable {
     public var stanze: [Stanza]
     /// Spessori dei muri di questo piano indicati dall'utente. Assente se non ce ne sono.
     public var spessori: [SpessoreMuro]?
+    /// Strati dei muri di questo piano indicati dall'utente. Assente se non ce ne sono.
+    public var stratigrafie: [Stratigrafia]?
+    /// Com'è fatto un tramezzo tipico di questo piano. Assente se l'utente non l'ha detto.
+    public var tramezzi: Tramezzi?
     /// Com'è girato rispetto al nord. Solo nelle copie condivise: sul telefono il nord si calcola dalle letture.
     public var orientamento: Orientamento?
     /// Rispetto a quale piano l'ha messo l'utente. Assente se la posizione viene dal rilievo o dai calcoli dell'app.
@@ -235,7 +239,7 @@ public struct Nota: Codable, Sendable, Equatable, Identifiable {
 }
 
 public struct Proprieta: Codable, Sendable, Equatable, Identifiable {
-    public static let versioneCorrente = 22
+    public static let versioneCorrente = 24
 
     public var versione: Int
     public var id: UUID
@@ -262,12 +266,22 @@ public struct Proprieta: Codable, Sendable, Equatable, Identifiable {
     public var sito: Sito?
     /// Contorni della proprietà e del giardino. Assente se non ce ne sono mai stati.
     public var confini: [Confine]?
+    /// Quando è stata costruita, se l'utente lo sa: serve a proporre com'è fatto un muro.
+    public var annoCostruzione: Int?
+    public static let anniPossibili = 1000...2100
 
     public init(id: UUID = UUID(), nome: String, dimostrativa: Bool = false, modificata: Date,
                 edifici: [Edificio] = [], note: [Nota] = []) {
         versione = Self.versioneCorrente
         self.id = id; self.nome = nome; self.dimostrativa = dimostrativa; revisione = UUID()
         self.modificata = modificata; self.edifici = edifici; self.note = note
+    }
+
+    /// Un nome su una riga sola, senza spazi ai lati. Falso se è vuoto o uguale: allora non cambia niente.
+    @discardableResult public mutating func rinomina(_ nuovo: String) -> Bool {
+        let n = nuovo.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        guard !n.isEmpty, n != nome else { return false }
+        nome = n; return true
     }
 
     /// Inserisce un piano subito sopra o subito sotto quello indicato. Gli altri mantengono l'ordine.

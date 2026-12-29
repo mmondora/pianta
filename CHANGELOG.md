@@ -1,4 +1,13 @@
 # Modifiche
+## 0.43
+- Strati dei muri (M9, M10, M11, M12, M13, M14): per ogni muro segnato si elencano materiali e spessori, con l'origine di ognuno. L'app segnala se la somma non torna, stima la dispersione quando i dati bastano e, da anno e spessore, propone i muri diffusi in Italia come ipotesi. Gli stessi strati si possono dare a tutti i muri perimetrali del piano o della casa. I tramezzi si descrivono una volta sola. Se manca un solo spessore l'app dice quanto resta. Formato dati 24.
+
+## 0.42
+- Fonti di calore e apparecchi che scaldano le stanze si collocano come gli altri oggetti, con il tipo e, dove serve, con che cosa funzionano (R55). La scelta "Che cos'è?" è divisa in tre gruppi. Formato dati 23.
+
+## 0.41
+- La proprietà si può rinominare, dalla sua pagina (Altro > Rinomina proprietà) e dall'elenco (R54). Formato dati invariato (22).
+
 ## 0.40
 - DXF per piano o per tutto il rilievo, tetto compreso (R53). Condividi elenca un file intero, uno per il tetto e uno per ogni piano. Nel file intero ogni piano è alla sua quota e ha i suoi livelli; il tetto è in 3D. Il file del singolo piano non cambia. Formato dati invariato (22).
 

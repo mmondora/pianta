@@ -137,3 +137,14 @@ private func archivio() -> Archivio { Archivio(radice: FileManager.default.tempo
     let assente = p.aggiungiPiano(nome: "x", sopra: true, di: UUID())
     #expect(assente == nil)
 }
+
+@Test func R54_laProprietaSiRinominaSenzaToccareIlRilievo() throws {
+    let prima = Dimostrativa.dueStanze(); var p = prima
+    #expect(p.rinomina("  Casa\n al  mare ") && p.nome == "Casa al mare")
+    #expect(!p.rinomina("   \n") && !p.rinomina("Casa al mare ") && p.nome == "Casa al mare")
+    var q = p; q.nome = prima.nome; #expect(q == prima)
+    // Resta la stessa proprietà anche dopo il salvataggio, e la versione di prima si può ripristinare.
+    let d = FileManager.default.temporaryDirectory.appending(path: "r54-\(UUID())"); defer { try? FileManager.default.removeItem(at: d) }
+    let a = Archivio(radice: d); _ = try a.salva(prima); _ = try a.salva(p)
+    #expect(try a.apri(prima.id).nome == "Casa al mare" && a.elenco().0.count == 1)
+}

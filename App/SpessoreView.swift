@@ -89,7 +89,10 @@ struct SpessoreView: View {
     }
     /// "A nord", se si sa dov'è il nord.
     private func parte(_ d: Dati, _ l: Int) -> String {
-        guard let v = d.separazione?.verso else { return l == 0 ? "Verso l'interno" : "Verso l'esterno" }
+        Self.parte(d.separazione?.verso, nord, l)
+    }
+    static func parte(_ verso: Punto?, _ nord: Double?, _ l: Int) -> String {
+        guard let v = verso else { return l == 0 ? "Verso l'interno" : "Verso l'esterno" }
         guard let nord else { return l == 0 ? "Da una parte" : "Dall'altra" }
         let g = nord * .pi / 180, s = l == 0 ? 1.0 : -1, x = s * (v.x * cos(g) - v.z * sin(g)), y = s * (v.x * sin(g) + v.z * cos(g))
         return abs(y) >= abs(x) ? (y < 0 ? "A nord" : "A sud") : (x > 0 ? "A est" : "A ovest")

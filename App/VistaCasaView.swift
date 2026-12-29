@@ -170,7 +170,7 @@ struct VistaCasaView: View {
             guard var i = inAlto ? p.impiantoSulTetto(v.tipo, casa: v.casa, in: dove.0, piano: dove.2, id: v.id, adesso: v.creato) : p.impianto(v.tipo, casa: v.casa, in: dove.0, visto: dove.1, piano: dove.2, id: v.id, adesso: v.creato) else { return }
             i.nota = v.nota
             // Toccando il pavimento sotto l'oggetto se ne indica il punto, non l'altezza.
-            if v.altezzaTipica == true, i.superficieID == nil, !inAlto { i.altezzaTipica = true; i = p.edifici.flatMap(\.piani).first { $0.id == i.pianoID }?.con(i.tipo, i) ?? i }
+            if v.altezzaTipica == true, i.superficieID == nil, !inAlto { i.altezzaTipica = true; i = p.edifici.flatMap(\.piani).first { $0.id == i.pianoID }?.con(i.tipo, energia: i.energia, i) ?? i }
             annulla(); salva(i)
         }
     }
@@ -185,8 +185,8 @@ struct VistaCasaView: View {
     private func foglio(_ i: Impianto) -> some View {
         let p = modello.trova(proprietaID), gia = p?.impianti?.contains { $0.id == i.id } == true
         return SceltaImpianto(esistente: gia ? i : nil, dove: luogo(i), connessi: modello.connessi(proprietaID, stanza: i.stanzaID, tranne: i.id), daConfermare: !gia && i.casa != nil ? i : nil,
-                              sposta: gia ? { n, c in var j = i; j.nota = n; j.casa = c; esito = nil; daMettere = .sposta(j); guida.mette = true } : nil) { t, n, c in
-            var j = p?.edifici.flatMap(\.piani).first { $0.id == i.pianoID }?.con(t, i) ?? i; j.tipo = t; j.nota = n; j.casa = c; return salva(j)
+                              sposta: gia ? { n, c in var j = i; j.nota = n; j.casa = c; esito = nil; daMettere = .sposta(j); guida.mette = true } : nil) { t, e, n, c in
+            var j = p?.edifici.flatMap(\.piani).first { $0.id == i.pianoID }?.con(t, energia: e, i) ?? i; j.tipo = t; j.nota = n; j.casa = c; return salva(j)
         } elimina: { esito = nil; return modello.modificaImpianti(proprietaID) { $0.removeAll { $0.id == i.id } } }
     }
 

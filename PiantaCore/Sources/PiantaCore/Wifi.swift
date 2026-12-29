@@ -246,7 +246,7 @@ extension Proprieta {
             return b
         }
         // I confini sono coordinate: non dipendono dalle stanze. La casa resta dove l'utente l'ha messa, se c'è ancora la stanza a cui era legata.
-        r.confini = attuale.confini
+        r.confini = attuale.confini; r.annoCostruzione = attuale.annoCostruzione
         // Se quella stanza allora non c'era, fa da guida un'altra dello stesso piano. Una posizione vecchia non torna mai al posto di quella di oggi.
         if var s = attuale.sito {
             let f = attuale.edifici.flatMap(\.piani).first { $0.stanze.contains { $0.id == s.stanzaID } }, guida = era(s.stanzaID) != nil ? s.stanzaID : f?.stanze.first { era($0.id) != nil }?.id
@@ -268,6 +268,10 @@ extension Proprieta {
             let suoi = (ora.spessori ?? []).compactMap { $0.riportato(da: ora.stanze, su: r.edifici[e].piani[f].stanze) }, presi = Set(suoi.flatMap(\.facce))
             let t = (r.edifici[e].piani[f].spessori ?? []).filter { presi.isDisjoint(with: $0.facce) } + suoi
             r.edifici[e].piani[f].spessori = t.isEmpty ? nil : t
+            r.edifici[e].piani[f].tramezzi = ora.tramezzi
+            let strati = (ora.stratigrafie ?? []).compactMap { $0.riportata(da: ora.stanze, su: r.edifici[e].piani[f].stanze) }, prese = Set(strati.flatMap(\.facce))
+            let u = (r.edifici[e].piani[f].stratigrafie ?? []).filter { prese.isDisjoint(with: $0.facce) } + strati
+            r.edifici[e].piani[f].stratigrafie = u.isEmpty ? nil : u
         } }
         // Dove la divisione delle stanze è cambiata, ogni cosa passa all'ambiente che occupa in questa versione.
         for s in attuale.stanze {

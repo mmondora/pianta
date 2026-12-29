@@ -3,7 +3,7 @@ import SwiftUI
 
 extension Mancanza {
     var icona: String {
-        switch tipo { case .parete: "rectangle.dashed"; case .pavimento: "square.dashed"; case .accesso: "door.left.hand.closed"; case .incerte: "questionmark.diamond"; case .nonViste: "eye.slash"; case .provvisoria: "move.3d"; case .doppia, .ripetuta: "square.on.square"; case .spessore: "arrow.left.and.right"; case .scala: "stairs"; case .altezza: "arrow.up.and.down"; case .nord, .nordPiani: "location.north.line"; case .muroAlto: "arrow.down.to.line" }
+        switch tipo { case .parete: "rectangle.dashed"; case .pavimento: "square.dashed"; case .accesso: "door.left.hand.closed"; case .incerte: "questionmark.diamond"; case .nonViste: "eye.slash"; case .provvisoria: "move.3d"; case .doppia, .ripetuta: "square.on.square"; case .spessore: "arrow.left.and.right"; case .strati: "square.3.layers.3d"; case .scala: "stairs"; case .altezza: "arrow.up.and.down"; case .nord, .nordPiani: "location.north.line"; case .muroAlto: "arrow.down.to.line" }
     }
     var titolo: String {
         switch tipo {
@@ -15,6 +15,7 @@ extension Mancanza {
         case .provvisoria: "\(stanza): posizione provvisoria"
         case .doppia: "\(stanza): comprende un pezzo di \(altra ?? "un'altra stanza")"
         case .ripetuta: "\(stanza): già tutta in \(altra ?? "un'altra stanza")"
+        case .strati: "\(ruolo == .perimetrale ? "Muro perimetrale" : "Muro portante"): \(dettaglio ?? "strati da controllare")"
         case .spessore: "\(ruolo == .perimetrale ? "Muro perimetrale" : "Muro portante"): \(dettaglio ?? "spessore da misurare")"
         case .muroAlto: "\(stanza): muro di \(Disegno.metri(lunghezza)) m troppo alto"
         case .scala: dettaglio.map { "Scala: \($0)" } ?? "Nessuna scala completa"
@@ -33,6 +34,7 @@ extension Mancanza {
         case .provvisoria: "Sistemala in Correggi la pianta, Allinea stanze."
         case .doppia: "Toglilo in Correggi la pianta, Dividi una stanza."
         case .ripetuta: "Sembra ripresa due volte. Tocca per eliminare questa."
+        case .strati: "Controlla strati e spessore in Correggi la pianta, Muri perimetrali e portanti."
         case .spessore: "Misuralo in un passaggio e scrivilo in Correggi la pianta, Muri perimetrali e portanti."
         case .muroAlto: "L'altezza era stimata dall'app. I muri accanto: \(dettaglio ?? ""). Tocca per farlo continuare."
         case .scala: "In Scale segna partenza e arrivo, anche sulla pianta, poi conta i gradini e misurane uno: danno il dislivello fra i piani."

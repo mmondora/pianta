@@ -61,6 +61,8 @@ Dalla più vecchia. L'ultima colonna dice dove sono finite: le sigle sono in SEM
 | 2026-12-29 | Voglio rendere GitHub di pianta pubblico | R51 |
 | 2026-12-29 | Si. Metti una nota tipo [altri miei progetti] con avatar e pagami un caffè e licenza mit. | R51, README.md, LICENSE |
 | 2026-12-29 | Esporta in dxf deve essere per piano o per tutto il rilievo, tetto compreso. | R53 |
+| 2026-12-29 | Vorrei anche poter rinominare il progetto. | R54 |
+| 2026-12-29 | Voglio poter anche collocare le fonti di calore e il tipo. Come possiamo identificare la stratigrafia dei muri ? | R55; M9, M10, M11 |
 
 ## Prompt iniziale, 24 dicembre 2026
 Superato in un punto: il prototipo 0.5 è stato abbandonato e l'app è ripartita da zero ("Lascia perdere il prototipo, inizia.").

@@ -1,7 +1,7 @@
 import PiantaCore
 import SwiftUI
 
-/// Prese, interruttori e luci indicati sulla pianta: si sceglie la stanza e si tocca dove stanno. Non serve dire dove si è (R41).
+/// Prese, luci e riscaldamento indicati sulla pianta: si sceglie la stanza e si tocca dove stanno. Non serve dire dove si è (R41).
 struct SegnaImpiantiView: View {
     let proprietaID: UUID
     let pianoID: UUID
@@ -77,7 +77,7 @@ struct SegnaImpiantiView: View {
         guard let v = sposta else { messaggio = nil; aperto = Tocco(nuovo: i, vicini: vicini); return }
         // Cambia il punto, non ciò che si sa dell'oggetto: un'altezza misurata resta, contata dal pavimento della stanza in cui va.
         i.id = v.id; i.creato = v.creato; i.nota = v.nota; i.casa = v.casa; i.altezzaTipica = v.altezzaTipica; i.posizione.y += piano.altezza(v) - piano.altezza(i)
-        if salva(piano.con(v.tipo, i), piano) == nil { sposta = nil }
+        if salva(piano.con(v.tipo, energia: v.energia, i), piano) == nil { sposta = nil }
     }
     private func salva(_ i: Impianto, _ piano: Piano) -> String? {
         let e = modello.modificaImpianti(proprietaID) { v in if let k = v.firstIndex(where: { $0.id == i.id }) { v[k] = i } else { v.append(i) } }
@@ -87,8 +87,8 @@ struct SegnaImpiantiView: View {
     private func foglio(_ i: Impianto, _ piano: Piano) -> some View {
         let gia = proprieta?.impianti?.contains { $0.id == i.id } == true
         return SceltaImpianto(esistente: gia ? i : nil, dove: gia ? luogoImpianto(i, in: piano) : piano.stanze.first { $0.id == i.stanzaID }?.nome ?? "", connessi: modello.connessi(proprietaID, stanza: i.stanzaID, tranne: i.id),
-                              sposta: gia ? { n, c in var j = i; j.nota = n; j.casa = c; messaggio = nil; sposta = j } : nil) { t, n, c in
-            var j = piano.con(t, i); j.nota = n; j.casa = c; return salva(j, piano)
+                              sposta: gia ? { n, c in var j = i; j.nota = n; j.casa = c; messaggio = nil; sposta = j } : nil) { t, e, n, c in
+            var j = piano.con(t, energia: e, i); j.nota = n; j.casa = c; return salva(j, piano)
         } elimina: { messaggio = nil; return modello.modificaImpianti(proprietaID) { $0.removeAll { $0.id == i.id } } }
     }
 }

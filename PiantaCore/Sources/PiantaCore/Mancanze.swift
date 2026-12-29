@@ -2,7 +2,7 @@ import Foundation
 
 /// Qualcosa che nel rilievo manca o va controllato. Si ricava dai dati salvati: non dice nulla di ciò che la scansione non ha visto e non ha lasciato traccia.
 public struct Mancanza: Sendable, Equatable, Identifiable {
-    public enum Tipo: String, Sendable { case parete, pavimento, accesso, incerte, nonViste, provvisoria, doppia, ripetuta, spessore, scala, altezza, nord, nordPiani, muroAlto }
+    public enum Tipo: String, Sendable { case parete, pavimento, accesso, incerte, nonViste, provvisoria, doppia, ripetuta, spessore, strati, scala, altezza, nord, nordPiani, muroAlto }
     public let tipo: Tipo
     /// Nil per ciò che riguarda il piano intero.
     public let stanzaID: UUID?
@@ -116,6 +116,7 @@ extension Proprieta {
         func piano(_ t: Mancanza.Tipo, _ tratti: [[Punto]] = []) { r.append(Mancanza(tipo: t, stanzaID: nil, stanza: f.nome, tratti: tratti)) }
         let facce = f.facce
         for m in f.muriMaestri where m.ruolo == .portante || f.indicato(per: m) != nil { if let d = f.dubbio(m), let g = facce.first(where: { $0.id == m.id }) { r.append(Mancanza(tipo: .spessore, stanzaID: nil, stanza: f.nome, tratti: [[g.a, g.b]], dettaglio: d, ruolo: m.ruolo)) } }
+        for m in f.muriMaestri { if let t = f.strati(di: m), let d = f.dubbioStrati(t, di: m), let g = facce.first(where: { $0.id == m.id }) { r.append(Mancanza(tipo: .strati, stanzaID: nil, stanza: f.nome, tratti: [[g.a, g.b]], dettaglio: d, ruolo: m.ruolo)) } }
         if tutti.count(where: { !$0.stanze.isEmpty }) > 1 {
             // I capi danno la posizione, i gradini il dislivello: servono tutti e due.
             let sue = (scale ?? []).filter { $0.bassoID == id || $0.altoID == id }, segnate = sue.filter { $0.partenza != nil && $0.arrivo != nil }
@@ -140,6 +141,7 @@ extension Proprieta {
         for e in edifici.indices { for f in edifici[e].piani.indices { guard let i = edifici[e].piani[f].stanze.firstIndex(where: { $0.id == id }) else { continue }
             let prima = edifici[e].piani[f].stanze
             defer { edifici[e].piani[f].spessori = edifici[e].piani[f].spessori?.compactMap { $0.riportato(da: prima, su: edifici[e].piani[f].stanze) } }
+            defer { edifici[e].piani[f].stratigrafie = edifici[e].piani[f].stratigrafie?.compactMap { $0.riportata(da: prima, su: edifici[e].piani[f].stanze) } }
             let via = edifici[e].piani[f].stanze.remove(at: i), resto = Piano(nome: "", indice: 0, quota: 0, stanze: edifici[e].piani[f].stanze.filter(\.posata))
             func erede(_ p: Punto?) -> Stanza? { p.flatMap(resto.stanza(in:)) }
             for n in note.indices where note[n].stanzaID == id { note[n].stanzaID = erede(note[n].posizione)?.id; note[n].superficieID = nil }

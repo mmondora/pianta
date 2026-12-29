@@ -53,8 +53,9 @@ public struct SpessoreMuro: Codable, Sendable, Equatable, Identifiable {
 
 extension Piano {
     /// Il muro a cui appartiene un'indicazione: uno solo, quello con più facce in comune. Dividendo un muro, l'altra parte resta senza (G3).
-    func muro(di s: SpessoreMuro) -> MuroMaestro? {
-        let sue = Set(s.facce)
+    func muro(di s: SpessoreMuro) -> MuroMaestro? { muro(facce: s.facce) }
+    func muro(facce f: [UUID]) -> MuroMaestro? {
+        let sue = Set(f)
         return muriMaestri.map { ($0, sue.intersection($0.facce).count) }.filter { $0.1 > 0 }.max { ($0.1, $0.0.lunghezza, $0.0.id.uuidString) < ($1.1, $1.0.lunghezza, $1.0.id.uuidString) }?.0
     }
     /// L'indicazione dell'utente per questo muro, la più recente.

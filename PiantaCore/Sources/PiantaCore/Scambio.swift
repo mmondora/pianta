@@ -11,7 +11,7 @@ public enum Scambio {
         // Misure e access point della rete di casa e coordinate GPS non escono dal telefono.
         c.wifi = nil; c.accessPoint = nil; c.bandierine = nil; c.nord = nil; c.sito = nil; c.confini = nil
         // Prese, quadri e note relative dicono molto della casa: per ora non si condividono.
-        c.impianti = nil
+        c.impianti = nil; c.annoCostruzione = nil
         c.note = p.note.filter(\.condivisibile).map { var n = $0; n.audio = nil; n.trascrizioneOriginale = nil; return n }
         return c
     }

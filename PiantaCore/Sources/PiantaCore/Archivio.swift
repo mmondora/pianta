@@ -30,7 +30,7 @@ public enum Formato {
         dec.dateDecodingStrategy = .secondsSince1970
         var p = try dec.decode(Proprieta.self, from: d)
         if p.versione < 2 { migraA2(&p) }
-        // Dalla 4 alla 5: solo `wifi`, assente nei rilievi precedenti. Dalla 5 alla 6: solo `percorsoID`, assente nelle misure precedenti. Dalla 6 alla 7: solo `accessPoint`. Dalla 7 alla 8: solo `bandierine` e `esterna`. Dalla 8 alla 9: solo `impianti`. Dalla 9 alla 10: solo `scale`. Dalla 10 alla 11: solo `ruolo` dei muri. Dalla 11 alla 12: solo `nord`. Dalla 12 alla 13: solo `divisaDa` delle stanze. Dalla 13 alla 14: solo `scostamento` delle stanze. Dalla 14 alla 15: solo `spessori` dei piani. Dalla 15 alla 16: solo `orientamento` dei piani, nelle copie condivise. Dalla 16 alla 17: solo `vista` delle superfici. Dalla 17 alla 18: solo `sito` e `confini`. Dalla 18 alla 19: solo `Piano.posto`. Dalla 19 alla 20: solo `Sito.scala`, `Impianto.casa` e tre tipi di impianto. Dalla 20 alla 21: solo `Impianto.indicato` e `Impianto.altezzaTipica`. Dalla 21 alla 22: solo `Impianto.sulTetto`.
+        // Dalla 4 alla 5: solo `wifi`, assente nei rilievi precedenti. Dalla 5 alla 6: solo `percorsoID`, assente nelle misure precedenti. Dalla 6 alla 7: solo `accessPoint`. Dalla 7 alla 8: solo `bandierine` e `esterna`. Dalla 8 alla 9: solo `impianti`. Dalla 9 alla 10: solo `scale`. Dalla 10 alla 11: solo `ruolo` dei muri. Dalla 11 alla 12: solo `nord`. Dalla 12 alla 13: solo `divisaDa` delle stanze. Dalla 13 alla 14: solo `scostamento` delle stanze. Dalla 14 alla 15: solo `spessori` dei piani. Dalla 15 alla 16: solo `orientamento` dei piani, nelle copie condivise. Dalla 16 alla 17: solo `vista` delle superfici. Dalla 17 alla 18: solo `sito` e `confini`. Dalla 18 alla 19: solo `Piano.posto`. Dalla 19 alla 20: solo `Sito.scala`, `Impianto.casa` e tre tipi di impianto. Dalla 20 alla 21: solo `Impianto.indicato` e `Impianto.altezzaTipica`. Dalla 21 alla 22: solo `Impianto.sulTetto`. Dalla 22 alla 23: solo `Impianto.energia` e undici tipi di impianto. Dalla 23 alla 24: solo `Piano.stratigrafie`, `Piano.tramezzi` e `Proprieta.annoCostruzione`.
         if p.versione == 3 { migraDa3(&p, d) }
         p.versione = Proprieta.versioneCorrente
         try valida(p)
@@ -63,8 +63,9 @@ public enum Formato {
 
     public static func valida(_ p: Proprieta) throws {
         var visti = Set<UUID>()
+        let strati: [UUID] = p.edifici.flatMap(\.piani).flatMap { $0.stratigrafie ?? [] }.flatMap { [$0.id] + $0.strati.map(\.id) } + p.edifici.flatMap(\.piani).flatMap { $0.tramezzi?.strati ?? [] }.map(\.id)
         for id in p.edifici.map(\.id) + p.edifici.flatMap(\.piani).map(\.id) + p.stanze.map(\.id)
-            + p.stanze.flatMap(\.superfici).map(\.id) + p.stanze.flatMap(\.oggetti).map(\.id) + p.note.map(\.id) + (p.wifi ?? []).map(\.id) + (p.accessPoint ?? []).map(\.id) + (p.bandierine ?? []).map(\.id) + (p.impianti ?? []).map(\.id) + (p.scale ?? []).map(\.id) + (p.nord ?? []).map(\.id) + (p.confini ?? []).map(\.id) + p.edifici.flatMap(\.piani).flatMap({ $0.spessori ?? [] }).map(\.id) {
+            + p.stanze.flatMap(\.superfici).map(\.id) + p.stanze.flatMap(\.oggetti).map(\.id) + p.note.map(\.id) + (p.wifi ?? []).map(\.id) + (p.accessPoint ?? []).map(\.id) + (p.bandierine ?? []).map(\.id) + (p.impianti ?? []).map(\.id) + (p.scale ?? []).map(\.id) + (p.nord ?? []).map(\.id) + (p.confini ?? []).map(\.id) + p.edifici.flatMap(\.piani).flatMap({ $0.spessori ?? [] }).map(\.id) + strati {
             guard visti.insert(id).inserted else { throw ErrorePianta.nonValido("identificatore duplicato") }
         }
         for s in p.stanze.flatMap(\.superfici) where !(s.larghezza > 0 && s.altezza > 0 && s.larghezza < 1000 && s.altezza < 1000) {
@@ -85,6 +86,9 @@ public enum Formato {
         for a in (p.confini ?? []).flatMap(\.angoli) where !(sullaTerra(a.latitudine, a.longitudine) && a.errore > 0 && a.errore.isFinite) { throw ErrorePianta.nonValido("angolo di un confine") }
         for l in p.nord ?? [] where !((0...360).contains(l.azimut) && l.errore > 0 && l.errore <= 180 && abs(hypot(l.verso.x, l.verso.z) - 1) < 0.01) { throw ErrorePianta.nonValido("lettura del nord") }
         guard p.edifici.flatMap(\.piani).flatMap({ $0.spessori ?? [] }).allSatisfy(\.valido) else { throw ErrorePianta.nonValido("spessore di un muro") }
+        guard p.edifici.flatMap(\.piani).flatMap({ $0.stratigrafie ?? [] }).allSatisfy(\.valida) else { throw ErrorePianta.nonValido("strati di un muro") }
+        guard p.edifici.flatMap(\.piani).compactMap(\.tramezzi).allSatisfy(\.valido) else { throw ErrorePianta.nonValido("tramezzi") }
+        if let a = p.annoCostruzione, !Proprieta.anniPossibili.contains(a) { throw ErrorePianta.nonValido("anno di costruzione") }
         for o in p.edifici.flatMap(\.piani).compactMap(\.orientamento) where !((-360...360).contains(o.gradi) && (0...180).contains(o.errore ?? 0)) { throw ErrorePianta.nonValido("orientamento") }
         for e in p.edifici { for f in e.piani { if let q = f.posto, q.su == f.id || !e.piani.contains(where: { $0.id == q.su }) { throw ErrorePianta.nonValido("piano di riferimento") } } }
         let piani = Set(p.edifici.flatMap(\.piani).map(\.id))

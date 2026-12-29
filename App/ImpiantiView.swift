@@ -6,10 +6,13 @@ extension Impianto.Tipo {
         switch self {
         case .interruttore: "lightswitch.on"; case .presa: "poweroutlet.type.l"; case .puntoLuce: "lightbulb"; case .presaTV: "tv"; case .presaRete: "network"
         case .quadro: "bolt.square"; case .termostato: "thermometer.medium"; case .termosifone: "heater.vertical"; case .acqua: "drop"; case .sensore: "sensor"; case .telecamera: "video"; case .rete: "desktopcomputer"; case .altro: "questionmark"
+        case .caldaia: "flame"; case .pompaCalore: "fan"; case .stufa: "fireplace"; case .camino: "fireplace.fill"; case .scaldabagno: "drop.degreesign"; case .solareTermico: "sun.max"; case .accumulo: "cylinder"
+        case .pavimentoRadiante: "heat.waves"; case .ventilconvettore: "wind"; case .climatizzatore: "air.conditioner.horizontal"; case .scaldasalviette: "heater.vertical.fill"
         }
     }
     var colore: Color {
-        switch self { case .interruttore: .indigo; case .presa: .orange; case .puntoLuce: .yellow; case .presaTV, .presaRete: .teal; case .quadro: .red; case .termostato, .termosifone: .pink; case .acqua: .blue; case .sensore: .cyan; case .telecamera: .purple; case .rete: .brown; case .altro: .gray }
+        if gruppo == .fonti { return .red }; if gruppo == .scaldano { return .pink }
+        return switch self { case .interruttore: .indigo; case .presa: .orange; case .puntoLuce: .yellow; case .presaTV, .presaRete: .teal; case .quadro: .red; case .termostato: .pink; case .acqua: .blue; case .sensore: .cyan; case .telecamera: .purple; case .rete: .brown; default: .gray }
     }
 }
 
@@ -23,15 +26,17 @@ struct SceltaImpianto: View {
     var daConfermare: Impianto?
     /// Riceve nota e abbinamento scritti fin qui: spostandolo non si perdono.
     var sposta: ((String?, Abbinamento?) -> Void)?
-    let scegli: (Impianto.Tipo, String?, Abbinamento?) -> String?
+    let scegli: (Impianto.Tipo, Impianto.Energia?, String?, Abbinamento?) -> String?
     let elimina: () -> String?
     @State private var nota: String
     @State private var casa: Abbinamento?
     @State private var proposto: Impianto.Tipo?
+    /// Scelto un tipo che può funzionare in più modi: prima di salvare si chiede quale.
+    @State private var conCheCosa: Impianto.Tipo?
     @State private var errore: String?
     @Environment(\.dismiss) private var chiudi
 
-    init(esistente: Impianto?, dove: String, connessi: Connessi, daConfermare: Impianto? = nil, sposta: ((String?, Abbinamento?) -> Void)? = nil, scegli: @escaping (Impianto.Tipo, String?, Abbinamento?) -> String?, elimina: @escaping () -> String?) {
+    init(esistente: Impianto?, dove: String, connessi: Connessi, daConfermare: Impianto? = nil, sposta: ((String?, Abbinamento?) -> Void)? = nil, scegli: @escaping (Impianto.Tipo, Impianto.Energia?, String?, Abbinamento?) -> String?, elimina: @escaping () -> String?) {
         self.esistente = esistente; self.dove = dove; self.connessi = connessi; self.daConfermare = daConfermare; self.sposta = sposta; self.scegli = scegli; self.elimina = elimina
         let noto = esistente ?? daConfermare
         _casa = State(initialValue: noto?.casa); _proposto = State(initialValue: noto?.tipo)
@@ -57,25 +62,33 @@ struct SceltaImpianto: View {
                         }
                     }
                     if let sposta { Button { chiudi(); sposta(pulita, casa) } label: { Label("Spostalo: poi tocca il punto giusto", systemImage: "arrow.up.and.down.and.arrow.left.and.right").frame(maxWidth: .infinity, minHeight: 34, alignment: .leading) }.buttonStyle(.bordered) }
-                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                        ForEach(Impianto.Tipo.allCases, id: \.self) { t in
-                            Button { salva(t) } label: {
-                                Label(t.nome, systemImage: t.icona).frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
-                            }.buttonStyle(.bordered).tint(t == proposto ? .blue : .primary)
+                    ForEach(Impianto.Tipo.Gruppo.allCases) { g in
+                        Text(g.rawValue).font(.headline).padding(.top, 4).accessibilityAddTraits(.isHeader)
+                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                            ForEach(g.tipi, id: \.self) { t in
+                                Button { if t.energie.isEmpty { salva(t) } else { conCheCosa = t } } label: {
+                                    Label(t.nome, systemImage: t.icona).frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
+                                }.buttonStyle(.bordered).tint(t == proposto ? .blue : .primary)
+                            }
                         }
                     }
                 }.padding()
             }
+            .alert(conCheCosa.map { "\($0.nome): con che cosa funziona?" } ?? "", isPresented: Binding { conCheCosa != nil } set: { if !$0 { conCheCosa = nil } }, presenting: conCheCosa) { t in
+                ForEach(t.energie, id: \.self) { e in Button(e.nome.prefix(1).uppercased() + e.nome.dropFirst()) { salva(t, e) } }
+                Button("Non lo so") { salva(t) }
+                Button("Annulla", role: .cancel) {}
+            }
             .navigationTitle(esistente.map { connessi.dispositivo($0.casa)?.nome ?? $0.titolo } ?? "Che cos'è?").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Annulla") { chiudi() } }
-                if let t = proposto { ToolbarItem(placement: .confirmationAction) { Button("Salva") { salva(t) } } }
+                if let t = proposto { ToolbarItem(placement: .confirmationAction) { Button("Salva") { salva(t, esistente?.tipo == t ? esistente?.energia : nil) } } }
                 if esistente != nil { ToolbarItem(placement: .destructiveAction) { Button("Elimina", role: .destructive) { errore = elimina(); if errore == nil { chiudi() } } } }
             }
         }.presentationDetents([.medium, .large])
     }
     private var pulita: String? { let n = nota.trimmingCharacters(in: .whitespacesAndNewlines); return n.isEmpty ? nil : n }
-    private func salva(_ t: Impianto.Tipo) { errore = scegli(t, pulita, connessi.dispositivo(casa)?.abbinamento ?? casa); if errore == nil { chiudi() } }
+    private func salva(_ t: Impianto.Tipo, _ e: Impianto.Energia? = nil) { errore = scegli(t, e, pulita, connessi.dispositivo(casa)?.abbinamento ?? casa); if errore == nil { chiudi() } }
 }
 
 /// L'elenco di Home Assistant e ciò che si sa di dove si sta segnando.
@@ -194,7 +207,7 @@ struct FoglioOggetto: View {
 
     var body: some View {
         if let i = scelto {
-            SceltaImpianto(esistente: i.id == nuovo.id ? nil : i, dove: ripresa.luogo(i), connessi: ripresa.connessi(i)) { ripresa.salva(i, tipo: $0, nota: $1, casa: $2) } elimina: { ripresa.elimina(i) }
+            SceltaImpianto(esistente: i.id == nuovo.id ? nil : i, dove: ripresa.luogo(i), connessi: ripresa.connessi(i)) { ripresa.salva(i, tipo: $0, energia: $1, nota: $2, casa: $3) } elimina: { ripresa.elimina(i) }
         } else {
             NavigationStack {
                 List {
@@ -235,14 +248,14 @@ private struct RigaImpianto: View {
                 Image(systemName: i.tipo.icona).foregroundStyle(i.tipo.colore).frame(width: 28)
                 VStack(alignment: .leading) {
                     Text(i.titolo + (i.nota.map { ": \($0)" } ?? "")).foregroundStyle(.primary)
-                    Text((i.casa == nil ? "" : "\(i.tipo.nome) · ") + luogoImpianto(i, in: piano)).font(.footnote).foregroundStyle(Color(.secondaryLabel))
+                    Text((i.casa == nil ? "" : "\(i.cosa) · ") + luogoImpianto(i, in: piano)).font(.footnote).foregroundStyle(Color(.secondaryLabel))
                 }
             }
         }
         .accessibilityElement(children: .combine)
         .sheet(isPresented: $aperto) {
-            SceltaImpianto(esistente: i, dove: luogoImpianto(i, in: piano), connessi: modello.connessi(proprietaID, stanza: i.stanzaID, tranne: i.id)) { t, n, c in
-                modello.modificaImpianti(proprietaID) { v in if let k = v.firstIndex(where: { $0.id == i.id }) { v[k] = piano.con(t, v[k]); v[k].nota = n; v[k].casa = c } }
+            SceltaImpianto(esistente: i, dove: luogoImpianto(i, in: piano), connessi: modello.connessi(proprietaID, stanza: i.stanzaID, tranne: i.id)) { t, e, n, c in
+                modello.modificaImpianti(proprietaID) { v in if let k = v.firstIndex(where: { $0.id == i.id }) { v[k] = piano.con(t, energia: e, v[k]); v[k].nota = n; v[k].casa = c } }
             } elimina: { modello.modificaImpianti(proprietaID) { $0.removeAll { $0.id == i.id } } }
         }
     }

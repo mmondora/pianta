@@ -183,7 +183,7 @@ final class RiaperturaTest: XCTestCase {
     }
     /// Dove sta ogni comando della pagina della casa.
     private static let gruppi = ["gruppo-correggi": ["Allinea stanze", "Dividi una stanza", "Nomi delle stanze", "Misure con il metro", "Muri perimetrali e portanti", "Metti il nord in alto", "Nord in alto"],
-        "gruppo-aggiungi": ["Terrazzo o veranda aperta", "Scale", "Prese, interruttori e luci", "Misura il Wi-Fi", "Bandierine GPS"], "gruppo-casa": ["Vista 3D", "Allinea piani", "Mappa"], "Altro": ["Rinomina", "Aggiungi un piano", "Elimina", "Importa"]]
+        "gruppo-aggiungi": ["Terrazzo o veranda aperta", "Scale", "Prese, luci e riscaldamento", "Misura il Wi-Fi", "Bandierine GPS"], "gruppo-casa": ["Vista 3D", "Allinea piani", "Mappa"], "Altro": ["Rinomina", "Aggiungi un piano", "Elimina", "Importa"]]
     @MainActor private func gruppo(_ g: String, _ app: XCUIApplication) -> XCUIElement { g == "Altro" ? app.navigationBars.buttons["Altro"].firstMatch : app.buttons[g].firstMatch }
     @MainActor private func voce(_ nome: String, _ app: XCUIApplication) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND NOT identifier BEGINSWITH 'gruppo-'", nome)).firstMatch }
     @MainActor private func apri(_ nome: String, _ app: XCUIApplication) {
@@ -296,7 +296,7 @@ final class RiaperturaTest: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication(); avviaPulita(app)
         entra("Casa dimostrativa", app)
-        let pagina = app.buttons["gruppo-archivio"].firstMatch, comando = "Prese, interruttori e luci"
+        let pagina = app.buttons["gruppo-archivio"].firstMatch, comando = "Prese, luci e riscaldamento"
         apri(comando, app)
         let camera = app.buttons["Misura con la fotocamera"]; XCTAssertTrue(camera.waitForExistence(timeout: 5)); camera.tap()
         let guida = app.descendants(matching: .any)["pianta-guida"].firstMatch; XCTAssertTrue(guida.waitForExistence(timeout: 10))
@@ -331,7 +331,7 @@ final class RiaperturaTest: XCTestCase {
     @MainActor func testInterruttoreSullaPianta() throws {
         continueAfterFailure = false
         let app = XCUIApplication(); app.launchArguments = ["-prova-pulita", "-prova-senza-pavimento"]; app.launch()
-        entra("Casa dimostrativa", app); apri("Prese, interruttori e luci", app)
+        entra("Casa dimostrativa", app); apri("Prese, luci e riscaldamento", app)
         let pianta = app.descendants(matching: .any)["pianta-impianti"].firstMatch, istruzione = app.staticTexts["segna-istruzione"], esito = app.staticTexts["segna-esito"]
         func tocca(_ x: Double, _ y: Double) { pianta.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap() }
         XCTAssertTrue(pianta.waitForExistence(timeout: 5)); XCTAssertTrue(istruzione.label.contains("quale stanza")); foto("segna-stanza"); tocca(0.25, 0.5)
@@ -531,6 +531,80 @@ final class RiaperturaTest: XCTestCase {
         XCTAssertTrue(girata2.waitForExistence(timeout: 5)); foto("nord-pagina")
         // Le altre piante girano allo stesso modo e i tocchi restano giusti.
         apri("Muri perimetrali e portanti", app); XCTAssertTrue(app.descendants(matching: .any)["pianta-muri"].firstMatch.waitForExistence(timeout: 5)); sleep(1); foto("nord-muri")
+    }
+
+    /// Stufa con la sua energia, riscaldamento a pavimento, e una correzione dall'elenco (R55).
+    @MainActor func testFontiDiCalore() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication(); app.launchArguments = ["-prova-pulita"]; app.launch()
+        entra("Casa dimostrativa", app); apri("Prese, luci e riscaldamento", app)
+        let pianta = app.descendants(matching: .any)["pianta-impianti"].firstMatch, esito = app.staticTexts["segna-esito"]
+        func tocca(_ x: Double, _ y: Double) { usleep(600_000); pianta.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap() }
+        func scegli(_ n: String) {
+            let b = app.buttons[n].firstMatch; XCTAssertTrue(app.buttons["Interruttore"].firstMatch.waitForExistence(timeout: 5))
+            for _ in 0..<6 where !(b.exists && b.isHittable) { app.swipeUp() }
+            foto("calore-scelta"); b.tap()
+        }
+        XCTAssertTrue(pianta.waitForExistence(timeout: 5)); tocca(0.25, 0.5); XCTAssertTrue(app.navigationBars["Soggiorno"].waitForExistence(timeout: 3))
+        tocca(0.95, 0.5); scegli("Stufa"); let pellet = app.alerts.buttons["A pellet"]; XCTAssertTrue(pellet.waitForExistence(timeout: 3)); foto("calore-energia"); pellet.tap()
+        XCTAssertTrue(esito.waitForExistence(timeout: 3)); XCTAssertEqual(esito.label, "Stufa a pellet: Soggiorno, a 0,50 m da terra, altezza abituale")
+        tocca(0.4, 0.5); scegli("Riscaldamento a pavimento")
+        XCTAssertTrue(esito.wait(for: \.label, toEqual: "Riscaldamento a pavimento: Soggiorno, a 0,00 m da terra, altezza abituale", timeout: 3)); foto("calore-pianta")
+        // Dall'elenco si corregge: non saperlo toglie l'energia.
+        app.buttons["Fine"].firstMatch.tap(); archivio(app)
+        let riga = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Stufa a pellet'")).firstMatch
+        for _ in 0..<5 where !(riga.exists && riga.isHittable) { app.swipeUp() }
+        foto("calore-elenco"); riga.tap(); scegli("Stufa"); let ignoto = app.alerts.buttons["Non lo so"]; XCTAssertTrue(ignoto.waitForExistence(timeout: 3)); ignoto.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Stufa,'")).firstMatch.waitForExistence(timeout: 5)); XCTAssertFalse(riga.exists)
+    }
+
+    /// Strati di un muro: proposta da anno e spessore, correzione, somma che non torna (M9, M10, M11).
+    @MainActor func testStratiMuro() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication(); app.launchArguments = ["-prova-muro"]; app.launch(); entra("Prova muro centrale", app)
+        apri("Muri perimetrali e portanti", app)
+        let strati = app.buttons["strati"].firstMatch, spessore = app.buttons["spessore"].firstMatch, muri = app.descendants(matching: .any)["pianta-muri"].firstMatch
+        XCTAssertTrue(muri.waitForExistence(timeout: 5))
+        func scorri(_ e: XCUIElement) { for _ in 0..<6 where !(e.exists && e.isHittable) { app.swipeUp(velocity: .slow) } }
+        scorri(spessore); spessore.tap(); app.buttons["Stimato"].tap()
+        let minimo = app.textFields["spessore-minimo"], massimo = app.textFields["spessore-massimo"]; XCTAssertTrue(minimo.waitForExistence(timeout: 5))
+        minimo.tap(); minimo.typeText("38"); massimo.tap(); massimo.typeText("38"); app.buttons["Fatto"].tap(); app.buttons["spessore-salva"].firstMatch.tap()
+        scorri(strati); strati.tap()
+        let anno = app.textFields["strati-anno"]; XCTAssertTrue(anno.waitForExistence(timeout: 5)); anno.tap(); anno.typeText("1972"); app.buttons["Fatto"].tap(); foto("strati-vuoto")
+        let forati = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mattoni forati'")).firstMatch; scorri(forati); foto("strati-proposte"); forati.tap()
+        for _ in 0..<4 { app.swipeDown() }
+        // Tre strati ipotizzati; si corregge quello in mezzo, e la somma non torna.
+        let mezzo = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mattoni forati, ipotesi'")).firstMatch; XCTAssertTrue(mezzo.waitForExistence(timeout: 5)); mezzo.tap()
+        let cm = app.textFields["strato-cm"]; XCTAssertTrue(cm.waitForExistence(timeout: 5)); cm.tap(); cm.typeText("45"); app.buttons["Visto"].tap(); foto("strati-uno"); app.buttons["strato-ok"].firstMatch.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mattoni forati, visto'")).firstMatch.waitForExistence(timeout: 5))
+        let dubbio = app.descendants(matching: .any)["strati-dubbio"].firstMatch; scorri(dubbio); XCTAssertTrue(dubbio.label.contains("già 45 cm"), dubbio.label); foto("strati-dubbio")
+        let casa = app.buttons["Tutti i portanti della casa"].firstMatch; scorri(casa); casa.tap(); foto("strati-vale")
+        app.buttons["strati-salva"].firstMatch.tap(); XCTAssertTrue(muri.waitForExistence(timeout: 5)); scorri(strati)
+        XCTAssertEqual(strati.label, "Strati: 3"); strati.tap(); XCTAssertTrue(anno.waitForExistence(timeout: 5)); XCTAssertEqual(anno.value as? String, "1972")
+        // Un tramezzo tipico: 10 cm in tutto, il foratino si ricava per differenza.
+        app.buttons["Annulla"].firstMatch.tap(); let tramezzi = app.buttons["tramezzi"].firstMatch; XCTAssertTrue(muri.waitForExistence(timeout: 5)); scorri(tramezzi); tramezzi.tap()
+        let totale = app.textFields["tramezzi-cm"]; XCTAssertTrue(totale.waitForExistence(timeout: 5)); totale.tap(); totale.typeText("10"); app.buttons["Fatto"].tap()
+        app.buttons["Aggiungi uno strato"].firstMatch.tap(); XCTAssertTrue(cm.waitForExistence(timeout: 5)); foto("tramezzi-strato"); app.buttons["strato-ok"].firstMatch.tap()
+        let resto = app.buttons["strati-resto"].firstMatch; XCTAssertTrue(resto.waitForExistence(timeout: 5)); foto("tramezzi-resto"); resto.tap(); XCTAssertTrue(resto.waitForNonExistence(timeout: 5))
+        app.buttons["tramezzi-salva"].firstMatch.tap(); XCTAssertTrue(muri.waitForExistence(timeout: 5)); scorri(tramezzi); XCTAssertTrue(tramezzi.label.contains("misurati 10 cm, 1 strato"), tramezzi.label); foto("tramezzi-fatto")
+    }
+
+    @MainActor func testRinominaProprieta() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication(); app.launchArguments = ["-prova-due-piani"]; app.launch(); entra("Prova due piani", app)
+        func scrivi(_ n: String) {
+            let c = app.alerts.textFields.firstMatch; XCTAssertTrue(c.waitForExistence(timeout: 5)); c.tap()
+            c.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40) + n); app.alerts.buttons["Salva"].tap()
+        }
+        // Dalla pagina della casa.
+        app.buttons["Altro"].firstMatch.tap(); app.buttons["Rinomina proprietà"].firstMatch.tap()
+        XCTAssertEqual(app.alerts.textFields.firstMatch.value as? String, "Prova due piani"); foto("rinomina-casa"); scrivi("Casa nuova")
+        XCTAssertTrue(app.navigationBars["Casa nuova"].waitForExistence(timeout: 5))
+        // Dall'elenco; un nome vuoto non cambia niente.
+        app.navigationBars.buttons.firstMatch.tap(); let riga = app.staticTexts["Casa nuova"]; XCTAssertTrue(riga.waitForExistence(timeout: 5))
+        riga.swipeLeft(); app.buttons["Rinomina"].firstMatch.tap(); scrivi(""); XCTAssertTrue(riga.waitForExistence(timeout: 5))
+        riga.swipeLeft(); app.buttons["Rinomina"].firstMatch.tap(); scrivi("Prova due piani"); XCTAssertTrue(app.staticTexts["Prova due piani"].waitForExistence(timeout: 5)); foto("rinomina-elenco")
+        XCTAssertFalse(riga.exists)
     }
 
     @MainActor func testNomiEMuri() throws {

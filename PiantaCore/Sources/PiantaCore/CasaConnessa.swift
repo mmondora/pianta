@@ -85,7 +85,7 @@ public struct CasaConnessa: Codable, Sendable, Equatable {
             guard let a = d.area, let nome else { return false }; return n(a) == n(nome)
         }
         let v = dispositivi.filter(trovato), ordine = ["Sonde e meteo", "Luci e interruttori", "Prese comandate", "Clima", "TV e audio", "Elettrodomestici", "Energia", "Porte e sicurezza", "Altro", "Computer e apparecchi in rete"]
-        let primo: String? = switch tipo { case .sensore: ordine[0]; case .interruttore, .puntoLuce: ordine[1]; case .presa: ordine[2]; case .termostato, .termosifone: ordine[3]; case .presaTV: ordine[4]; case .telecamera: ordine[7]; case .rete, .presaRete: ordine[9]; default: nil }
+        let primo: String? = switch tipo { case .sensore: ordine[0]; case .interruttore, .puntoLuce: ordine[1]; case .presa: ordine[2]; case .termostato: ordine[3]; case .presaTV: ordine[4]; case .telecamera: ordine[7]; case .rete, .presaRete: ordine[9]; case let t? where t.gruppo != .oggetti: ordine[3]; default: nil }
         func peso(_ g: String) -> Int { g == primo ? -1 : ordine.firstIndex(of: g) ?? 8 }
         // L'elenco arriva già in ordine alfabetico.
         let resto = Dictionary(grouping: v.filter { !qui($0) }, by: \.famiglia).map { Gruppo(nome: $0.key, dispositivi: $0.value) }.sorted { (peso($0.nome), $0.nome) < (peso($1.nome), $1.nome) }
@@ -97,7 +97,9 @@ public struct CasaConnessa: Codable, Sendable, Equatable {
 
 extension Impianto {
     /// Come si chiama in casa: il nome che ha in Home Assistant, altrimenti che cos'è.
-    public var titolo: String { casa?.nome ?? tipo.nome }
+    public var titolo: String { casa?.nome ?? cosa }
+    /// Il tipo, e con che cosa funziona se si sa: "Stufa a pellet", "Scaldabagno elettrico".
+    public var cosa: String { energia.map { "\(tipo.nome) \($0 == .elettrica && tipo == .scaldabagno ? "elettrico" : $0.nome)" } ?? tipo.nome }
 }
 
 extension Proprieta {

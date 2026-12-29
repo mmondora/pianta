@@ -200,7 +200,7 @@ final class RipresaEsterna {
         let tornano = primaDiMisurare, f = piano; primaDiMisurare = [:]
         if !oggetti.isEmpty || !tornano.isEmpty, let e = modello.modificaImpianti(proprietaID, conserva: false, { v in
             v.removeAll { oggetti.contains($0.id) }
-            for k in v.indices { if var o = tornano[v[k].id] { o = f?.con(v[k].tipo, o) ?? o; o.nota = v[k].nota; o.casa = v[k].casa; v[k] = o } }
+            for k in v.indices { if var o = tornano[v[k].id] { o = f?.con(v[k].tipo, energia: v[k].energia, o) ?? o; o.nota = v[k].nota; o.casa = v[k].casa; v[k] = o } }
         }) { avviso = e }
         muro = nil; esegui(); fase = .dove
     }
@@ -403,9 +403,9 @@ final class RipresaEsterna {
     }
 
     /// Restituisce il messaggio d'errore, o nil se salvato.
-    func salva(_ i: Impianto, tipo: Impianto.Tipo, nota: String?, casa: Abbinamento? = nil) -> String? {
+    func salva(_ i: Impianto, tipo: Impianto.Tipo, energia: Impianto.Energia? = nil, nota: String?, casa: Abbinamento? = nil) -> String? {
         let prima = impianti.first { $0.id == i.id }, nuovo = prima == nil
-        var i = piano?.con(tipo, i) ?? i; i.tipo = tipo; i.nota = nota; i.casa = casa
+        var i = piano?.con(tipo, energia: energia, i) ?? i; i.tipo = tipo; i.nota = nota; i.casa = casa
         if let e = modello.modificaImpianti(proprietaID, { v in if let k = v.firstIndex(where: { $0.id == i.id }) { v[k] = i } else { v.append(i) } }) { return e }
         if nuovo { impiantiRecenti.append(i.id) } else if let v = prima, v.posizione != i.posizione, v.indicato == true || v.altezzaTipica == true, i.indicato != true { primaDiMisurare[i.id] = primaDiMisurare[i.id] ?? v } else { return nil }
         if i.altezzaTipica == true { senzaPavimento[i.id] = quotaToccata } else { misuratiQui.append(i.id) }

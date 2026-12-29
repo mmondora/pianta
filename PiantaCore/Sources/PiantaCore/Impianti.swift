@@ -4,15 +4,28 @@ import Foundation
 public struct Impianto: Codable, Sendable, Equatable, Identifiable {
     public enum Tipo: String, Codable, Sendable, CaseIterable {
         case interruttore, presa, puntoLuce, presaTV, presaRete, quadro, termostato, termosifone, acqua, sensore, telecamera, rete, altro
+        case caldaia, pompaCalore, stufa, camino, scaldabagno, solareTermico, accumulo
+        case pavimentoRadiante, ventilconvettore, climatizzatore, scaldasalviette
         public var nome: String {
             switch self {
             case .interruttore: "Interruttore"; case .presa: "Presa"; case .puntoLuce: "Punto luce"; case .presaTV: "Presa TV"; case .presaRete: "Presa di rete"
             case .quadro: "Quadro elettrico"; case .termostato: "Termostato"; case .termosifone: "Termosifone"; case .acqua: "Attacco acqua"; case .sensore: "Sonda o sensore"; case .telecamera: "Telecamera"; case .rete: "Computer o apparecchio in rete"; case .altro: "Altro"
+            case .caldaia: "Caldaia"; case .pompaCalore: "Pompa di calore"; case .stufa: "Stufa"; case .camino: "Camino"; case .scaldabagno: "Scaldabagno"; case .solareTermico: "Solare termico"; case .accumulo: "Accumulo di acqua calda"
+            case .pavimentoRadiante: "Riscaldamento a pavimento"; case .ventilconvettore: "Ventilconvettore"; case .climatizzatore: "Climatizzatore"; case .scaldasalviette: "Scaldasalviette"
             }
+        }
+    }
+    /// Con che cosa scalda una fonte di calore. La dichiara l'utente (R55).
+    public enum Energia: String, Codable, Sendable, CaseIterable {
+        case gas, gasolio, pellet, legna, elettrica, pompaCalore
+        public var nome: String {
+            switch self { case .gas: "a gas"; case .gasolio: "a gasolio"; case .pellet: "a pellet"; case .legna: "a legna"; case .elettrica: "elettrica"; case .pompaCalore: "a pompa di calore" }
         }
     }
     public var id: UUID
     public var tipo: Tipo
+    /// Assente se non serve chiederla o se l'utente non lo sa.
+    public var energia: Energia?
     /// Testo libero, per esempio "comanda la luce del corridoio".
     public var nota: String?
     public var creato: Date
@@ -79,25 +92,52 @@ extension Piano {
 }
 
 extension Impianto.Tipo {
+    /// Come si presentano quando si sceglie: il calore a parte, chi lo fa separato da chi lo porta nelle stanze (R55).
+    public enum Gruppo: String, Sendable, CaseIterable, Identifiable {
+        case oggetti = "Impianti e oggetti", fonti = "Fonti di calore", scaldano = "Scaldano le stanze"
+        public var id: String { rawValue }
+        public var tipi: [Impianto.Tipo] { Impianto.Tipo.allCases.filter { $0.gruppo == self } }
+    }
+    public var gruppo: Gruppo {
+        switch self {
+        case .caldaia, .pompaCalore, .stufa, .camino, .scaldabagno, .solareTermico, .accumulo: .fonti
+        case .termosifone, .pavimentoRadiante, .ventilconvettore, .climatizzatore, .scaldasalviette: .scaldano
+        default: .oggetti
+        }
+    }
+    /// Con che cosa può funzionare. Vuoto se il nome lo dice già.
+    public var energie: [Impianto.Energia] {
+        switch self {
+        case .caldaia: [.gas, .gasolio, .pellet, .legna, .elettrica]
+        case .stufa: [.pellet, .legna, .gas, .elettrica]
+        case .camino: [.legna, .pellet, .gas]
+        case .scaldabagno: [.gas, .elettrica, .pompaCalore]
+        default: []
+        }
+    }
     /// Altezza abituale da terra, in metri. Vale solo finché non se ne conosce una vera, e lo si dice (G1).
     public var altezzaTipica: Double {
         switch self {
-        case .presa, .presaTV, .presaRete: 0.3
-        case .termosifone, .acqua: 0.5
-        case .rete: 0.8
-        case .interruttore, .altro: 1.1
-        case .termostato, .sensore: 1.5
+        case .pavimentoRadiante, .solareTermico: 0
+        case .presa, .presaTV, .presaRete, .ventilconvettore: 0.3
+        case .termosifone, .acqua, .stufa, .camino, .pompaCalore: 0.5
+        case .rete, .accumulo: 0.8
+        case .interruttore, .altro, .scaldasalviette: 1.1
+        case .termostato, .sensore, .caldaia, .scaldabagno: 1.5
         case .quadro: 1.6
         case .puntoLuce: 1.9
-        case .telecamera: 2.2
+        case .telecamera, .climatizzatore: 2.2
         }
     }
 }
 
 extension Piano {
     /// L'oggetto con questo tipo. Se la sua altezza è soltanto quella abituale, cambia con il tipo; un punto luce lontano dai muri sta al soffitto.
-    public func con(_ tipo: Impianto.Tipo, _ i: Impianto) -> Impianto {
-        var i = i; i.tipo = tipo
+    /// `energia` vale solo se quel tipo può funzionare così.
+    public func con(_ tipo: Impianto.Tipo, energia: Impianto.Energia? = nil, _ i: Impianto) -> Impianto {
+        var i = i; i.tipo = tipo; i.energia = energia.flatMap { tipo.energie.contains($0) ? $0 : nil }
+        // Sta sotto il pavimento della stanza, non su un muro.
+        if tipo == .pavimentoRadiante { i.superficieID = nil }
         guard i.altezzaTipica == true else { return i }
         let s = stanze.first { $0.id == i.segue }, terra = s.flatMap(Allineamento.quota) ?? quota
         let cima = (s?.superfici ?? []).filter { $0.tipo == .muro }.map { $0.trasformata.origine.y + $0.altezza / 2 }.max()

@@ -97,3 +97,23 @@ import Testing
     let bassa = Impianto(tipo: .presa, creato: ora, pianoID: f.id, stanzaID: s.id, posizione: Punto(1.2, 0.3, 0))
     #expect(r.misurato(da: v) == r && Piano.vicini(a: m, fra: [bassa]).isEmpty)
 }
+
+@Test func R55_ilCaloreSiCollocaConIlSuoTipo() throws {
+    var p = Dimostrativa.dueStanze(); let f = p.edifici[0].piani[0], s = f.stanze[0], ora = Date(timeIntervalSince1970: 9)
+    // Ogni tipo sta in un gruppo solo; chi produce il calore è distinto da chi lo porta nelle stanze.
+    #expect(Impianto.Tipo.Gruppo.allCases.flatMap(\.tipi).count == Impianto.Tipo.allCases.count)
+    #expect(Impianto.Tipo.caldaia.gruppo == .fonti && Impianto.Tipo.termosifone.gruppo == .scaldano && Impianto.Tipo.termostato.gruppo == .oggetti)
+    let i = try #require(f.impianto(sullaPianta: Punto(3.8, 0, 1), stanza: s.id, adesso: ora)); #expect(i.superficieID != nil)
+    let stufa = f.con(.stufa, energia: .pellet, i); #expect(stufa.cosa == "Stufa a pellet" && stufa.superficieID == i.superficieID)
+    // Non saperlo è una risposta: resta assente. Un'energia impossibile per quel tipo non si annota, e cambiando tipo non resta quella di prima.
+    #expect(f.con(.stufa, i).cosa == "Stufa" && f.con(.termosifone, energia: .gas, i).energia == nil && f.con(.presa, stufa).energia == nil)
+    #expect(f.con(.scaldabagno, energia: .elettrica, i).cosa == "Scaldabagno elettrico")
+    // Il riscaldamento a pavimento sta nel pavimento, non sul muro toccato.
+    let terra = f.con(.pavimentoRadiante, i); #expect(terra.superficieID == nil && abs(f.altezza(terra)) < 1e-9)
+    p.impianti = [stufa]; #expect(try Formato.decodifica(Formato.codifica(p)) == p)
+    #expect(Scambio.copiaCondivisibile(p).impianti == nil)
+    // Prima della versione 23 l'energia non c'era.
+    p.impianti = [f.con(.termosifone, i)]
+    var j = try #require(JSONSerialization.jsonObject(with: Formato.codifica(p)) as? [String: Any]); j["versione"] = 22
+    let v = try Formato.decodifica(JSONSerialization.data(withJSONObject: j)); #expect(v.versione == Proprieta.versioneCorrente && v.impianti?[0].energia == nil && v.impianti?[0].tipo == .termosifone)
+}

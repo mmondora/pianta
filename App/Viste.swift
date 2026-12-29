@@ -5,11 +5,32 @@ import UniformTypeIdentifiers
 
 func metriQuadri(_ v: Double) -> String { v.formatted(.number.precision(.fractionLength(1))) + " m²" }
 
+/// Chiede il nuovo nome di una proprietà, dall'elenco e dalla sua pagina.
+private struct Rinomina: ViewModifier {
+    @Binding var chi: Proprieta?
+    @Environment(ModelloApp.self) private var modello
+    @State private var nome = ""
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: chi?.id) { nome = chi?.nome ?? "" }
+            .alert("Rinomina proprietà", isPresented: Binding { chi != nil } set: { if !$0 { chi = nil } }, presenting: chi) { p in
+                TextField(p.nome, text: $nome).accessibilityIdentifier("nome-proprieta")
+                Button("Salva") {
+                    // Si riparte dall'ultima versione salvata; senza un nome nuovo non si salva niente.
+                    if var ora = modello.trova(p.id), ora.rinomina(nome) { modello.modifica(p.id) { $0.rinomina(nome) } }
+                }
+                Button("Annulla", role: .cancel) {}
+            } message: { _ in Text("Cambia solo il nome: rilievo, note e versioni restano gli stessi.") }
+    }
+}
+
 struct ElencoView: View {
     @Environment(ModelloApp.self) private var modello
     @State private var nuova = false
     @State private var impostazioni = false
     @State private var nome = ""
+    @State private var daRinominare: Proprieta?
 
     var body: some View {
         @Bindable var modello = modello
@@ -22,6 +43,8 @@ struct ElencoView: View {
                             Text(p.dimostrativa ? "Dati dimostrativi" : "Stanze: \(p.stanze.count)").foregroundStyle(.secondary)
                         }
                     }
+                    .swipeActions { Button("Rinomina", systemImage: "pencil") { daRinominare = p }.tint(.blue) }
+                    .contextMenu { Button("Rinomina", systemImage: "pencil") { daRinominare = p } }
                 }
                 if !modello.illeggibili.isEmpty {
                     Label("Rilievi illeggibili: \(modello.illeggibili.count). I file sono stati conservati.", systemImage: "exclamationmark.triangle")
@@ -45,6 +68,7 @@ struct ElencoView: View {
                 ToolbarItem(placement: .primaryAction) { Button("Nuova proprietà", systemImage: "plus") { nuova = true } }
             }
             .sheet(isPresented: $impostazioni) { ImpostazioniView().presentationDetents([.medium, .large]) }
+            .modifier(Rinomina(chi: $daRinominare))
             .alert("Nuova proprietà", isPresented: $nuova) {
                 TextField("Nome, per esempio Casa al mare", text: $nome)
                 Button("Crea") { let n = nome.trimmingCharacters(in: .whitespaces); if !n.isEmpty { modello.crea(nome: n) }; nome = "" }
@@ -81,6 +105,7 @@ struct ProprietaView: View {
     @State private var pianoDaEliminare: Piano?
     @State private var esterno: RipresaEsterna?
     @State private var modificaPiano: ModificaPiano?
+    @State private var daRinominare: Proprieta?
     @State private var inConflitto: Proprieta?
     @State private var pianoID: UUID?
     /// Si ricava dai muri a ogni salvataggio, fuori dallo schermo (R35, R47).
@@ -146,7 +171,7 @@ struct ProprietaView: View {
         if riprende { Button("Terrazzo o veranda aperta", systemImage: "sun.max") { if modello.salvaBozze(id) { esterno = RipresaEsterna(modello: modello, proprietaID: id, pianoID: piano.id) } } }
         if !piano.stanze.isEmpty {
             if riprende { Button("Scale", systemImage: "stairs") { if modello.salvaBozze(id) { scale = true } } }
-            Button("Prese, interruttori e luci", systemImage: "poweroutlet.type.l") { if modello.salvaBozze(id) { segnaImpianti = true } }
+            Button("Prese, luci e riscaldamento", systemImage: "poweroutlet.type.l") { if modello.salvaBozze(id) { segnaImpianti = true } }
             Button("Misura il Wi-Fi", systemImage: "wifi") { if modello.salvaBozze(id) { wifi = true } }
         }
         if riprende { Button("Bandierine GPS", systemImage: "flag") { if modello.salvaBozze(id) { esterno = RipresaEsterna(modello: modello, proprietaID: id, pianoID: piano.id, scopo: .bandierine) } } }
@@ -198,6 +223,7 @@ struct ProprietaView: View {
                 if modello.salvaBozze(id) { condividi = true }
             }
             Menu("Altro", systemImage: "ellipsis") {
+                Button("Rinomina proprietà", systemImage: "house") { if modello.salvaBozze(id) { daRinominare = modello.trova(id) } }
                 if let piano {
                     Button("Rinomina \(piano.nome)", systemImage: "pencil") { modificaPiano = ModificaPiano(piano: piano, nuovo: false) }
                     Button("Aggiungi un piano", systemImage: "square.3.layers.3d") { modificaPiano = ModificaPiano(piano: piano, nuovo: true) }
@@ -232,6 +258,7 @@ struct ProprietaView: View {
         .fullScreenCover(isPresented: $manca) { if let piano { MancanzeView(proprietaID: id, pianoID: piano.id) } }
         .fullScreenCover(isPresented: $nord) { if let piano { NordView(proprietaID: id, pianoID: piano.id) } }
         .fullScreenCover(isPresented: $scale) { if let piano { ScaleView(proprietaID: id, pianoID: piano.id) } }
+        .modifier(Rinomina(chi: $daRinominare))
         .sheet(item: $modificaPiano) { m in PianoView(proprietaID: id, modifica: m) { pianoID = $0 } }
         .fullScreenCover(isPresented: $allinea) { if let piano { AllineaView(proprietaID: id, piano: piano, altri: piani.filter { $0.id != piano.id && !$0.stanze.isEmpty }.sorted { abs($0.indice - piano.indice) < abs($1.indice - piano.indice) }) } }
         .fileImporter(isPresented: $importa, allowedContentTypes: [.html, .json]) { r in
@@ -282,7 +309,7 @@ private struct ArchivioView: View {
         let impianti = (p.impianti ?? []).filter { $0.pianoID == piano.id }
         return List {
             if !impianti.isEmpty { ElencoImpianti(proprietaID: proprietaID, piano: piano, impianti: impianti) }
-            else { Section("Impianti") { Text("Nessuno su \(piano.nome). Si segnano da Aggiungi al rilievo, Prese, interruttori e luci.").foregroundStyle(.secondary) } }
+            else { Section("Impianti") { Text("Nessuno su \(piano.nome). Si segnano da Aggiungi al rilievo, Prese, luci e riscaldamento.").foregroundStyle(.secondary) } }
             if !p.note.isEmpty { Section("Note") { ForEach(p.note) { NotaRiga(nota: $0, proprieta: p) } } }
             EliminatiView(proprietaID: proprietaID)
             if versioni?.isEmpty != true {
